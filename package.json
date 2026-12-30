@@ -34,7 +34,7 @@
     "aedes": "^1.2.0",
     "ink-testing-library": "^4.0.0",
     "js-yaml": "^5.4.2",
-    "mailparser": "^3.9.34",
+    "mailparser": "^3.15.17",
     "oxlint": "^1.86.0",
     "smtp-server": "^3.19.17",
     "tsup": "^8.3.5",
