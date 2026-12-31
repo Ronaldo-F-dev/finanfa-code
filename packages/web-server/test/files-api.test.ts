@@ -36,4 +36,9 @@ describe("web-server /api/files (real subprocess, real project directory)", () =
   it("returns nothing for a query no file matches", async () => {
     expect(await search("zzz")).toEqual([]);
   });
+
+  it("refuses an unknown project instead of listing the default workspace", async () => {
+    const res = await fetch(`http://localhost:${port}/api/files?q=app&project=${encodeURIComponent("../..")}`);
+    expect(res.status).toBe(404);
+  });
 });

@@ -73,6 +73,7 @@ import {
   deleteProject,
   resolveProjectDir,
   projectExists,
+  findListedProjectDir,
 } from "./projects.js";
 import { registerSlackChannelRoutes } from "./channels-slack.js";
 import { registerTelegramChannelRoutes } from "./channels-telegram.js";
@@ -947,7 +948,11 @@ app.delete("/api/skills/:name", async (req, res) => {
 
 // Feeds the composer's "@file" suggestions: the best matches, never the whole tree.
 app.get("/api/files", async (req, res) => {
-  const cwd = await resolveCwd(req.query.project as string | undefined).catch(() => DEFAULT_CWD);
+  const cwd = await findListedProjectDir(req.query.project as string | undefined, DEFAULT_CWD);
+  if (!cwd) {
+    res.status(404).json({ error: "Unknown project." });
+    return;
+  }
   const query = typeof req.query.q === "string" ? req.query.q : "";
   res.json({ files: rankFiles(await listProjectFiles(cwd), query) });
 });
