@@ -16,6 +16,9 @@ first tagged release.
 
 ### Added
 
+- `@file` mentions in the terminal UI: type `@` and a few letters, pick a file with the arrows, and Tab or
+  Enter inserts its path (Escape closes the list). Files ignored by git are left out. Only the path is sent; the
+  agent reads the file when it needs to.
 - Desktop installers: the **Desktop installers** workflow builds a `.dmg` and `.zip` (macOS, Apple silicon and
   Intel), an installer for Windows, and an `.AppImage` and `.deb` for Linux, each with the server bundled inside;
   a `v*` tag also publishes them as a GitHub release. They are not signed yet. See `docs/desktop.md`.
