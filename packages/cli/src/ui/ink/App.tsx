@@ -8,7 +8,8 @@ import { RenderedMarkdown } from "./components/RenderedMarkdown.js";
 import { StatusBar } from "./components/StatusBar.js";
 import { CommandSuggestions } from "./components/CommandSuggestions.js";
 import { FileSuggestions } from "./components/FileSuggestions.js";
-import { applyMention, findMention, rankFiles } from "@finanfa/core/src/util/file-mentions.js";
+import { rankFiles } from "@finanfa/core/src/util/file-mentions.js";
+import { applyMention, findMention } from "@finanfa/core/src/util/mention-text.js";
 import { ConfirmPrompt } from "./components/ConfirmPrompt.js";
 
 export function App({
