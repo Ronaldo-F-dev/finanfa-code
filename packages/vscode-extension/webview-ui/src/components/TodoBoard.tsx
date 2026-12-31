@@ -17,8 +17,9 @@ const COLUMNS: { status: TodoStatus; label: string }[] = [
  */
 export function TodoBoard({ todos, onClose }: { todos: TodoItem[]; onClose: () => void }) {
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal panel-modal todo-modal" onClick={(event) => event.stopPropagation()}>
+    // A click beside the board closes it; keyboard users have the close button.
+    <div className="modal-backdrop" role="presentation" onClick={(event) => event.target === event.currentTarget && onClose()}>
+      <div className="modal panel-modal todo-modal">
         <div className="panel-header">
           <span className="panel-header-title">Tâches</span>
           <button className="panel-header-close" onClick={onClose} aria-label="Fermer">
