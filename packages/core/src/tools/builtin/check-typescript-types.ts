@@ -52,12 +52,12 @@ export const checkTypescriptTypesTool: ToolDefinition<CheckTypescriptTypesInput>
       timeoutMs: input.timeout_ms ?? DEFAULT_TIMEOUT_MS,
       signal: ctx.signal,
       format: "compact",
-      // tsc exits 1 for type errors and 0 when clean (verified directly) —
-      // same convention as Pyright/ESLint. tsc also exits 1 for a genuinely
-      // invalid CLI flag, which isn't distinguishable by exit code alone,
-      // but this tool never passes one through from the caller, so in
-      // practice a 1 here always means real type errors.
-      isError: (code) => code !== 0 && code !== 1,
+      // tsc exits 0 when clean. Type errors exit 1 up to TypeScript 7.0 and 2
+      // from 7.1 (both verified directly), same meaning either way. tsc also
+      // exits 1 for a genuinely invalid CLI flag, which isn't distinguishable
+      // by exit code alone, but this tool never passes one through from the
+      // caller, so in practice these codes always mean real type errors.
+      isError: (code) => code !== 0 && code !== 1 && code !== 2,
     });
   },
 };
