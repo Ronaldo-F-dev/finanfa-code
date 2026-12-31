@@ -3,14 +3,18 @@ import { render } from "ink";
 import type { CommandInfo, StatusInfo, UIAdapter } from "@finanfa/core/src/ui/adapter.js";
 import { UiStore } from "./store.js";
 import { App } from "./App.js";
+import { listProjectFiles } from "@finanfa/core/src/util/file-mentions.js";
 
-export function createInkAdapter(): UIAdapter {
+export function createInkAdapter(cwd: string): UIAdapter {
   const store = new UiStore();
   let resolveInput: ((value: string) => void) | undefined;
+  // One identity for the whole session: App reloads the list when it changes.
+  const listFiles = () => listProjectFiles(cwd);
 
   const { unmount } = render(
     <App
       store={store}
+      listFiles={listFiles}
       onSubmit={(value) => {
         if (!resolveInput) return;
         const kind = store.prompt?.kind ?? "input";
