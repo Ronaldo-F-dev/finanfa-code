@@ -5,6 +5,7 @@ import { WebSocketServer, type WebSocket } from "ws";
 import { AgentSession } from "@finanfa/core/src/core/session.js";
 import { runTurn, maybeGenerateTitle, runCompactCommand, isLoopGuardStopMessage } from "@finanfa/core/src/core/loop.js";
 import { rewindSession } from "@finanfa/core/src/core/rewind.js";
+import { listProjectFiles, rankFiles } from "@finanfa/core/src/util/file-mentions.js";
 import { APPROVAL_CATEGORIES, type ApprovalCategory } from "@finanfa/core/src/permissions/categories.js";
 import { ToolRegistry } from "@finanfa/core/src/tools/registry.js";
 import { registerBuiltins, registerStatefulBuiltins } from "@finanfa/core/src/tools/builtin/index.js";
@@ -942,6 +943,13 @@ app.delete("/api/skills/:name", async (req, res) => {
   const scope = req.query.scope === "global" ? "global" : "project";
   await deleteSkill(cwd, req.params.name, scope);
   res.json({ ok: true });
+});
+
+// Feeds the composer's "@file" suggestions: the best matches, never the whole tree.
+app.get("/api/files", async (req, res) => {
+  const cwd = await resolveCwd(req.query.project as string | undefined).catch(() => DEFAULT_CWD);
+  const query = typeof req.query.q === "string" ? req.query.q : "";
+  res.json({ files: rankFiles(await listProjectFiles(cwd), query) });
 });
 
 app.get("/api/memory", async (req, res) => {
