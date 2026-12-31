@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { listProjectFiles } from "../../src/util/file-mentions.js";
+import { listProjectFiles, rankFiles } from "../../src/util/file-mentions.js";
 
 describe("listProjectFiles (real temp directory)", () => {
   let dir: string;
@@ -33,5 +33,21 @@ describe("listProjectFiles (real temp directory)", () => {
     await rm(path.join(dir, "old.ts"));
 
     expect(await listProjectFiles(dir)).toEqual([".gitignore", "src/app.ts"]);
+  });
+});
+
+describe("rankFiles", () => {
+  const files = ["docs/approval.md", "src/app.ts", "app.json", "src/a/p/p.ts", "src/loop.ts"];
+
+  it("puts file name prefixes first, then path matches, then scattered letters", () => {
+    expect(rankFiles(files, "APP")).toEqual(["app.json", "src/app.ts", "docs/approval.md", "src/a/p/p.ts"]);
+  });
+
+  it("lists the shallowest files for an empty query, up to the limit", () => {
+    expect(rankFiles(files, "", 2)).toEqual(["app.json", "src/app.ts"]);
+  });
+
+  it("returns nothing when no file matches", () => {
+    expect(rankFiles(files, "zzz")).toEqual([]);
   });
 });

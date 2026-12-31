@@ -32,3 +32,35 @@ export async function listProjectFiles(cwd: string): Promise<string[]> {
     return files.sort();
   }
 }
+
+/** Lower is better, undefined is no match. */
+function matchTier(file: string, query: string): number | undefined {
+  const lower = file.toLowerCase();
+  const name = lower.slice(lower.lastIndexOf("/") + 1);
+  if (name.startsWith(query)) return 0;
+  if (lower.startsWith(query)) return 1;
+  if (lower.includes(query)) return 2;
+  let found = 0;
+  for (const char of lower) {
+    if (char === query[found]) found++;
+  }
+  return found === query.length ? 3 : undefined;
+}
+
+const depth = (file: string): number => file.split("/").length;
+
+/** The files matching what was typed after "@", best first; shallow and short paths win ties. */
+export function rankFiles(files: string[], query: string, limit = 8): string[] {
+  const needle = query.toLowerCase();
+  return files
+    .flatMap((file) => {
+      const tier = matchTier(file, needle);
+      return tier === undefined ? [] : [{ file, tier }];
+    })
+    .sort(
+      (a, b) =>
+        a.tier - b.tier || depth(a.file) - depth(b.file) || a.file.length - b.file.length || a.file.localeCompare(b.file),
+    )
+    .slice(0, limit)
+    .map((match) => match.file);
+}
