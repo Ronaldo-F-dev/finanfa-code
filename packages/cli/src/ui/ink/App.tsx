@@ -19,6 +19,9 @@ export function App({
   const [, forceRender] = useState(0);
   const [input, setInput] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
+  // ink-text-input keeps its cursor where it was when the value is replaced
+  // from outside; remounting it is what puts the cursor at the end.
+  const [inputKey, setInputKey] = useState(0);
 
   useEffect(() => {
     const handler = () => forceRender((n) => n + 1);
@@ -62,7 +65,7 @@ export function App({
     (_char, key) => {
       if (key.tab) {
         const chosen = suggestions[clampedIndex];
-        if (chosen) setInput(`/${chosen.name} `);
+        if (chosen) replaceInput(`/${chosen.name} `);
         return;
       }
       if (key.upArrow) {
@@ -79,6 +82,11 @@ export function App({
   function handleChange(value: string): void {
     setInput(value);
     setSelectedIndex(0);
+  }
+
+  function replaceInput(value: string): void {
+    handleChange(value);
+    setInputKey((n) => n + 1);
   }
 
   const showPromptLabel = store.prompt?.kind === "confirm" && store.prompt.text.trim().length > 0;
@@ -110,6 +118,7 @@ export function App({
         <Box>
           <Text color="cyan">{"> "}</Text>
           <TextInput
+            key={inputKey}
             value={input}
             onChange={handleChange}
             onSubmit={(value) => {

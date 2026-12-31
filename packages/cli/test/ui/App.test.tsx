@@ -291,4 +291,18 @@ describe("Ink App", () => {
 
     expect(lastFrame()).toContain("weighing the options");
   });
+
+  it("leaves the cursor at the end after Tab completes a command", async () => {
+    const store = new UiStore();
+    store.setCommands([{ name: "help", description: "" }]);
+    const { lastFrame, stdin } = render(<App store={store} onSubmit={vi.fn()} />);
+    await tick();
+
+    for (const chunk of ["/he", "\t", "x"]) {
+      stdin.write(chunk);
+      await tick();
+    }
+
+    expect(lastFrame()).toContain("/help x");
+  });
 });
