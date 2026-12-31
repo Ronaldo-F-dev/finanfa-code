@@ -1394,9 +1394,20 @@ details.tool-call-details > summary.tool-call::marker {
   overflow-y: auto;
 }
 .memory-row {
-  cursor: pointer;
   flex-direction: column;
   align-items: stretch;
+}
+.memory-toggle {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  background: none;
+  border: none;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 .memory-type {
   font-size: 10px;

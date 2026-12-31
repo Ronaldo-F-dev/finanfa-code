@@ -68,8 +68,9 @@ export function MemoryPanel({ status, loaded, onClose, onSaveMemory, onDeleteMem
   }
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal panel-modal memory-modal" onClick={(event) => event.stopPropagation()}>
+    // A click beside the panel closes it; keyboard users have the close button.
+    <div className="modal-backdrop" role="presentation" onClick={(event) => event.target === event.currentTarget && onClose()}>
+      <div className="modal panel-modal memory-modal">
         <div className="panel-header">
           <span className="panel-header-title">Mémoire & compétences</span>
           <button className="panel-header-close" onClick={onClose} aria-label="Fermer">
@@ -91,17 +92,15 @@ export function MemoryPanel({ status, loaded, onClose, onSaveMemory, onDeleteMem
         <div className="mcp-list">
           {status.memories.map((entry) => (
             <div className="mcp-row memory-row" key={entry.name}>
-              <div className="mcp-row-main" onClick={() => toggle(`m:${entry.name}`)}>
-                <div>
-                  <div className="mcp-name">
-                    {entry.name}
-                    <span className="memory-type">{entry.type}</span>
-                    <ScopePill scope={entry.scope} />
-                  </div>
-                  <div className="mcp-meta">{entry.description}</div>
-                  {openKey === `m:${entry.name}` && <pre className="memory-content">{entry.content}</pre>}
-                </div>
-              </div>
+              <button type="button" className="memory-toggle" aria-expanded={openKey === `m:${entry.name}`} onClick={() => toggle(`m:${entry.name}`)}>
+                <span className="mcp-name">
+                  {entry.name}
+                  <span className="memory-type">{entry.type}</span>
+                  <ScopePill scope={entry.scope} />
+                </span>
+                <span className="mcp-meta">{entry.description}</span>
+              </button>
+              {openKey === `m:${entry.name}` && <pre className="memory-content">{entry.content}</pre>}
               <div className="mcp-row-actions">
                 <button className="btn btn-ghost" onClick={() => startMemory(entry)}>
                   Modifier
@@ -129,16 +128,14 @@ export function MemoryPanel({ status, loaded, onClose, onSaveMemory, onDeleteMem
         <div className="mcp-list">
           {status.skills.map((entry) => (
             <div className="mcp-row memory-row" key={entry.name}>
-              <div className="mcp-row-main" onClick={() => toggle(`s:${entry.name}`)}>
-                <div>
-                  <div className="mcp-name">
-                    {entry.name}
-                    <ScopePill scope={entry.scope} />
-                  </div>
-                  <div className="mcp-meta">{entry.description}</div>
-                  {openKey === `s:${entry.name}` && <pre className="memory-content">{entry.content}</pre>}
-                </div>
-              </div>
+              <button type="button" className="memory-toggle" aria-expanded={openKey === `s:${entry.name}`} onClick={() => toggle(`s:${entry.name}`)}>
+                <span className="mcp-name">
+                  {entry.name}
+                  <ScopePill scope={entry.scope} />
+                </span>
+                <span className="mcp-meta">{entry.description}</span>
+              </button>
+              {openKey === `s:${entry.name}` && <pre className="memory-content">{entry.content}</pre>}
               <div className="mcp-row-actions">
                 <button className="btn btn-ghost" onClick={() => startSkill(entry)}>
                   Modifier
