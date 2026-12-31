@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useFileMentions } from "./hooks/useFileMentions.js";
+import { FileMentionMenu } from "./components/FileMentionMenu.js";
 import { useAgentSocket, type Attachment } from "./hooks/useAgentSocket";
 import { ChatMessageView } from "./components/ChatMessage";
 import { ModelPicker, type ModelOption } from "./components/ModelPicker";
@@ -287,6 +289,8 @@ export default function App() {
     setView({ kind: "chat" });
   }
 
+  const mentions = useFileMentions(input, setInput, activeProjectId);
+
   function handleSend() {
     const text = input.trim();
     if ((!text && pendingImages.length === 0) || busy.active) return;
@@ -494,6 +498,7 @@ export default function App() {
                   ))}
                 </div>
               )}
+              <FileMentionMenu files={mentions.files} selected={mentions.selected} onPick={mentions.pick} />
               <textarea
                 className="composer-input"
                 placeholder={connected ? t("app.composerPlaceholder") : t("app.connecting")}
@@ -501,6 +506,7 @@ export default function App() {
                 disabled={!connected}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={(e) => {
+                  if (mentions.onKeyDown(e)) return;
                   if (e.key === "Enter" && !e.shiftKey) {
                     e.preventDefault();
                     handleSend();
