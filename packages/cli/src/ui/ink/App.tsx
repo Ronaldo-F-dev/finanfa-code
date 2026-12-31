@@ -7,18 +7,28 @@ import { LogLine } from "./components/LogLine.js";
 import { RenderedMarkdown } from "./components/RenderedMarkdown.js";
 import { StatusBar } from "./components/StatusBar.js";
 import { CommandSuggestions } from "./components/CommandSuggestions.js";
+import { FileSuggestions } from "./components/FileSuggestions.js";
+import { applyMention, findMention, rankFiles } from "@finanfa/core/src/util/file-mentions.js";
 import { ConfirmPrompt } from "./components/ConfirmPrompt.js";
 
 export function App({
   store,
   onSubmit,
+  listFiles,
 }: {
   store: UiStore;
   onSubmit: (value: string) => void;
+  /** The files an "@" mention can point at; without it there is no file list. */
+  listFiles?: () => Promise<string[]>;
 }) {
   const [, forceRender] = useState(0);
   const [input, setInput] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
+  // ink-text-input keeps its cursor where it was when the value is replaced
+  // from outside; remounting it is what puts the cursor at the end.
+  const [inputKey, setInputKey] = useState(0);
+  const [files, setFiles] = useState<string[]>([]);
+  const [dismissed, setDismissed] = useState(false);
 
   useEffect(() => {
     const handler = () => forceRender((n) => n + 1);
@@ -46,7 +56,29 @@ export function App({
     return store.commands.filter((c) => c.name.toLowerCase().startsWith(query));
   }, [isChatInput, input, store.commands]);
 
-  const clampedIndex = Math.min(selectedIndex, Math.max(0, suggestions.length - 1));
+  const mention = isChatInput ? findMention(input) : undefined;
+  const mentioning = mention !== undefined;
+
+  // Listed again for each new mention, so a file created meanwhile shows up.
+  useEffect(() => {
+    if (!mentioning || !listFiles) return;
+    let cancelled = false;
+    listFiles().then(
+      (listed) => !cancelled && setFiles(listed),
+      () => {},
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [mentioning, listFiles]);
+
+  const fileSuggestions = useMemo(
+    () => (mention && !dismissed ? rankFiles(files, mention.query) : []),
+    [mention?.query, mentioning, dismissed, files],
+  );
+
+  const count = fileSuggestions.length || suggestions.length;
+  const clampedIndex = Math.min(selectedIndex, Math.max(0, count - 1));
 
   // Ink's raw mode swallows the terminal's own Ctrl+C -> SIGINT handling, so
   // we translate it back into a real signal ourselves — this lets cli.ts's
@@ -60,9 +92,17 @@ export function App({
 
   useInput(
     (_char, key) => {
+      if (key.escape) {
+        setDismissed(true);
+        return;
+      }
       if (key.tab) {
+        if (mention && fileSuggestions.length > 0) {
+          replaceInput(applyMention(input, mention, fileSuggestions[clampedIndex]!));
+          return;
+        }
         const chosen = suggestions[clampedIndex];
-        if (chosen) setInput(`/${chosen.name} `);
+        if (chosen) replaceInput(`/${chosen.name} `);
         return;
       }
       if (key.upArrow) {
@@ -70,15 +110,21 @@ export function App({
         return;
       }
       if (key.downArrow) {
-        setSelectedIndex((i) => Math.min(suggestions.length - 1, i + 1));
+        setSelectedIndex((i) => Math.min(count - 1, i + 1));
       }
     },
-    { isActive: suggestions.length > 0 },
+    { isActive: count > 0 },
   );
 
   function handleChange(value: string): void {
     setInput(value);
     setSelectedIndex(0);
+    setDismissed(false);
+  }
+
+  function replaceInput(value: string): void {
+    handleChange(value);
+    setInputKey((n) => n + 1);
   }
 
   const showPromptLabel = store.prompt?.kind === "confirm" && store.prompt.text.trim().length > 0;
@@ -110,9 +156,15 @@ export function App({
         <Box>
           <Text color="cyan">{"> "}</Text>
           <TextInput
+            key={inputKey}
             value={input}
             onChange={handleChange}
             onSubmit={(value) => {
+              // Enter picks the highlighted file; a second Enter sends.
+              if (mention && fileSuggestions.length > 0) {
+                replaceInput(applyMention(value, mention, fileSuggestions[clampedIndex]!));
+                return;
+              }
               // Real reported bug: arrowing to a highlighted suggestion and
               // pressing Enter submitted the raw typed text ("/") instead of
               // the highlighted command — only Tab (above) actually applied
@@ -129,6 +181,7 @@ export function App({
             }}
           />
         </Box>
+        <FileSuggestions files={fileSuggestions} selectedIndex={clampedIndex} />
         <CommandSuggestions suggestions={suggestions} selectedIndex={clampedIndex} />
       </Box>
 
