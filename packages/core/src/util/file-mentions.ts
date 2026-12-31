@@ -4,6 +4,7 @@ import fg from "fast-glob";
 
 const execFileAsync = promisify(execFile);
 const GIT_MAX_OUTPUT = 32 * 1024 * 1024;
+const byName = (a: string, b: string): number => a.localeCompare(b);
 
 async function gitFiles(cwd: string, args: string[]): Promise<string[]> {
   const { stdout } = await execFileAsync("git", ["ls-files", "-z", ...args], { cwd, maxBuffer: GIT_MAX_OUTPUT });
@@ -21,7 +22,7 @@ export async function listProjectFiles(cwd: string): Promise<string[]> {
       gitFiles(cwd, ["--deleted"]),
     ]);
     const gone = new Set(deleted);
-    return [...new Set(present)].filter((file) => !gone.has(file)).sort();
+    return [...new Set(present)].filter((file) => !gone.has(file)).sort(byName);
   } catch {
     const files = await fg("**/*", {
       cwd,
@@ -29,7 +30,7 @@ export async function listProjectFiles(cwd: string): Promise<string[]> {
       suppressErrors: true,
       ignore: ["**/node_modules/**", "**/.git/**"],
     });
-    return files.sort();
+    return files.sort(byName);
   }
 }
 
