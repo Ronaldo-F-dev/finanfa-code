@@ -16,7 +16,7 @@ first tagged release.
 
 ### Added
 
-- `@file` mentions in the terminal UI: type `@` and a few letters, pick a file with the arrows, and Tab or
+- `@file` mentions in the terminal and web UIs: type `@` and a few letters, pick a file with the arrows, and Tab or
   Enter inserts its path (Escape closes the list). Files ignored by git are left out. Only the path is sent; the
   agent reads the file when it needs to.
 - Desktop installers: the **Desktop installers** workflow builds a `.dmg` and `.zip` (macOS, Apple silicon and

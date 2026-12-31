@@ -1336,6 +1336,29 @@ details.tool-call-details > summary.tool-call::marker {
 .composer-box:focus-within {
   border-color: var(--accent);
 }
+.mention-menu {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 6px;
+}
+.mention-item {
+  background: none;
+  border: none;
+  border-radius: 8px;
+  padding: 5px 8px;
+  color: var(--text-muted);
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.mention-item-selected,
+.mention-item:hover {
+  background: color-mix(in srgb, var(--accent) 14%, var(--bg));
+  color: var(--text);
+}
 
 .composer-input {
   width: 100%;
