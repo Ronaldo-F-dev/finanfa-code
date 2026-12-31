@@ -199,6 +199,20 @@ describe("createChatMessageHandler", () => {
     }
   });
 
+  it("webview_ready posts the session's own plan mode, so a new conversation resets the toggle", async () => {
+    const { runner, dir } = await makeFakeRunner();
+    try {
+      const post = vi.fn();
+      const handle = createChatMessageHandler(runner, vi.fn(), post);
+
+      await handle({ type: "webview_ready" });
+
+      expect(post).toHaveBeenCalledWith({ type: "status", status: expect.objectContaining({ planMode: false }) });
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
   it("set_plan_mode enables plan mode and immediately posts a fresh status", async () => {
     const { runner, dir } = await makeFakeRunner();
     try {
