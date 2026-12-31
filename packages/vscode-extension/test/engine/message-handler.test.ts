@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -199,66 +199,53 @@ describe("createChatMessageHandler", () => {
     }
   });
 
-  it("webview_ready posts the session's own plan mode, so a new conversation resets the toggle", async () => {
-    const { runner, dir } = await makeFakeRunner();
-    try {
-      const post = vi.fn();
-      const handle = createChatMessageHandler(runner, vi.fn(), post);
+  describe("plan mode", () => {
+    let dir: string;
+    let session: Awaited<ReturnType<typeof makeFakeRunner>>["runner"]["session"];
+    let handle: ReturnType<typeof createChatMessageHandler>;
+    const post = vi.fn();
+    const status = (planMode: boolean) => ({ type: "status", status: expect.objectContaining({ model: "m", planMode }) });
 
+    beforeEach(async () => {
+      const fake = await makeFakeRunner();
+      dir = fake.dir;
+      session = fake.runner.session;
+      post.mockClear();
+      handle = createChatMessageHandler(fake.runner, vi.fn(), post);
+    });
+
+    afterEach(async () => {
+      await rm(dir, { recursive: true, force: true });
+    });
+
+    it("is posted on webview_ready, so a new conversation resets the toggle", async () => {
       await handle({ type: "webview_ready" });
 
-      expect(post).toHaveBeenCalledWith({ type: "status", status: expect.objectContaining({ planMode: false }) });
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
-  });
+      expect(post).toHaveBeenCalledWith(status(false));
+    });
 
-  it("set_plan_mode enables plan mode and immediately posts a fresh status", async () => {
-    const { runner, dir } = await makeFakeRunner();
-    try {
-      const post = vi.fn();
-      const handle = createChatMessageHandler(runner, vi.fn(), post);
-
+    it("is enabled and posted right away, without waiting for a turn", async () => {
       await handle({ type: "set_plan_mode", enabled: true });
 
-      expect(runner.session.planMode).toBe(true);
-      // No turn needed: the toggle button has to reflect the click right away.
-      expect(post).toHaveBeenCalledWith({ type: "status", status: expect.objectContaining({ model: "m", planMode: true }) });
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
-  });
+      expect(session.planMode).toBe(true);
+      expect(post).toHaveBeenCalledWith(status(true));
+    });
 
-  it("set_plan_mode turns plan mode back off and posts the updated status", async () => {
-    const { runner, dir } = await makeFakeRunner();
-    try {
-      const post = vi.fn();
-      const handle = createChatMessageHandler(runner, vi.fn(), post);
-
+    it("is turned back off", async () => {
       await handle({ type: "set_plan_mode", enabled: true });
       await handle({ type: "set_plan_mode", enabled: false });
 
-      expect(runner.session.planMode).toBe(false);
-      expect(post).toHaveBeenLastCalledWith({ type: "status", status: expect.objectContaining({ model: "m", planMode: false }) });
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
-  });
+      expect(session.planMode).toBe(false);
+      expect(post).toHaveBeenLastCalledWith(status(false));
+    });
 
-  it("set_plan_mode ignores a non-boolean enabled without posting a status", async () => {
-    const { runner, dir } = await makeFakeRunner();
-    try {
-      const post = vi.fn();
-      const handle = createChatMessageHandler(runner, vi.fn(), post);
-
+    it("ignores a non-boolean value without posting a status", async () => {
       await handle({ type: "set_plan_mode", enabled: "yes" });
       await handle({ type: "set_plan_mode" });
 
-      expect(runner.session.planMode).toBe(false);
+      expect(session.planMode).toBe(false);
       expect(post).not.toHaveBeenCalledWith(expect.objectContaining({ type: "status" }));
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it("interrupt aborts every active controller on the session", async () => {
