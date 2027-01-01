@@ -7,6 +7,14 @@ import { adbFailure, invalidSerial, runAdb, SERIAL_PROPERTY } from "./mobile.js"
 
 const INSTALL_TIMEOUT_MS = 180_000;
 
+const PACKAGE_PROPERTY = { type: "string", description: "Application id, for instance com.example.app" } as const;
+
+/** Package names go into the device shell's command line: letters, digits, `_` and dots only. */
+function invalidPackage(name: string): ToolResult | undefined {
+  if (/^[A-Za-z]\w*(\.\w+)+$/.test(name)) return undefined;
+  return { content: `"${name}" isn't an application id such as com.example.app.`, isError: true };
+}
+
 interface InstallInput {
   serial: string;
   path: string;
@@ -38,6 +46,43 @@ function createMobileInstallTool(adbBin: string): ToolDefinition<InstallInput> {
   };
 }
 
+interface LaunchInput {
+  serial: string;
+  package: string;
+  restart?: boolean;
+}
+
+function createMobileLaunchTool(adbBin: string): ToolDefinition<LaunchInput> {
+  return {
+    name: "mobile_launch",
+    description: "Open an installed Android app, as from its icon. With restart, stop it first to start from scratch.",
+    riskLevel: "ask",
+    inputSchema: {
+      type: "object",
+      properties: { serial: SERIAL_PROPERTY, package: PACKAGE_PROPERTY, restart: { type: "boolean" } },
+      required: ["serial", "package"],
+    },
+    riskKey: (input) => `${input.serial}:${input.package}`,
+    describeCall: (input) => `${input.restart ? "restart" : "open"} ${input.package} on ${input.serial}`,
+    async handler(input, ctx) {
+      const refused = invalidSerial(input.serial) ?? invalidPackage(input.package);
+      if (refused) return refused;
+      const shell = (...args: string[]) => runAdb(adbBin, ["-s", input.serial, "shell", ...args], ctx.signal);
+
+      const resolved = await shell("cmd", "package", "resolve-activity", "--brief", "-c", "android.intent.category.LAUNCHER", input.package);
+      const component = resolved.stdout.toString().trim().split("\n").pop()!.trim();
+      if (!resolved.ok || !/^[\w.]+\/[\w.$]+$/.test(component)) {
+        return { content: `${input.package} isn't installed on ${input.serial}, or has no screen to open.`, isError: true };
+      }
+      if (input.restart) await shell("am", "force-stop", input.package);
+      // Quoted: an inner class's activity name holds a "$".
+      const started = await shell("am", "start", "-n", `'${component}'`);
+      if (!started.ok || /^Error/m.test(`${started.stdout.toString()}\n${started.stderr}`)) return adbFailure("open the app", started);
+      return { content: `Opened ${input.package}. Check it with mobile_ui, and mobile_logs for errors.`, isError: false };
+    },
+  };
+}
+
 export function createMobileAppTools(adbBin: string): ToolDefinition[] {
-  return [createMobileInstallTool(adbBin)];
+  return [createMobileInstallTool(adbBin), createMobileLaunchTool(adbBin)];
 }

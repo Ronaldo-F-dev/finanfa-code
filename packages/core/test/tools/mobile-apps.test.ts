@@ -49,3 +49,25 @@ describe("mobile_install (real subprocess, fake adb)", () => {
     expect(sent()).toEqual([]);
   });
 });
+
+describe("mobile_launch (real subprocess, fake adb)", () => {
+  it("opens the app's launcher screen, quoting its name for the device's shell", async () => {
+    const result = await tool("mobile_launch").handler({ serial, package: "com.app", restart: true }, ctx);
+    expect(result.isError).toBe(false);
+    expect(sent().slice(1)).toEqual([
+      ["shell", "am", "force-stop", "com.app"],
+      ["shell", "am", "start", "-n", "'com.app/.Main$Inner'"],
+    ]);
+  });
+
+  it("says when the app isn't there", async () => {
+    const result = await tool("mobile_launch").handler({ serial, package: "com.absent" }, ctx);
+    expect(result.isError).toBe(true);
+    expect(result.content).toContain("isn't installed");
+  });
+
+  it.each(["com.app; reboot", "$(id)", "nodot"])("refuses %o without calling adb", async (name) => {
+    expect((await tool("mobile_launch").handler({ serial, package: name }, ctx)).isError).toBe(true);
+    expect(sent()).toEqual([]);
+  });
+});
