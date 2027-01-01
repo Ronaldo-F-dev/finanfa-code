@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import sharp from "sharp";
 import type { ToolDefinition, ToolResult } from "../../core/types.js";
 import { createMobileActionTools } from "./mobile-actions.js";
+import { createMobileAppTools } from "./mobile-apps.js";
 import { createMobileStartEmulatorTool } from "./mobile-emulator.js";
 
 // Lets the agent see the app it is working on: which Android devices and
@@ -26,9 +27,9 @@ export interface AdbResult {
 }
 
 /** Plain argv spawn (never a shell), keeping stdout as bytes: a screenshot is a PNG. */
-export function runAdb(adbBin: string, args: string[], signal?: AbortSignal): Promise<AdbResult> {
+export function runAdb(adbBin: string, args: string[], signal?: AbortSignal, timeoutMs = ADB_TIMEOUT_MS): Promise<AdbResult> {
   return new Promise((resolve) => {
-    const child = spawn(adbBin, args, { signal, timeout: ADB_TIMEOUT_MS, killSignal: "SIGKILL" });
+    const child = spawn(adbBin, args, { signal, timeout: timeoutMs, killSignal: "SIGKILL" });
     const chunks: Buffer[] = [];
     let stderr = "";
     child.stdout?.on("data", (d: Buffer) => chunks.push(d));
@@ -227,5 +228,6 @@ export function createMobileTools(options: MobileToolsOptions = {}): ToolDefinit
     createMobileScreenshotTool(adbBin),
     createMobileUiTool(adbBin),
     ...createMobileActionTools(adbBin),
+    ...createMobileAppTools(adbBin),
   ];
 }
