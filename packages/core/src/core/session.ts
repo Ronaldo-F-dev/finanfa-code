@@ -116,6 +116,8 @@ export class AgentSession {
   messages: NeutralMessage[] = [];
   usage: UsageTotals = { inputTokens: 0, outputTokens: 0 };
   private spentUsd = 0;
+  /** Spending-limit warnings already shown (see cost-cap.ts). */
+  readonly costWarnings = new Set<"close" | "unpriced">();
   readonly history = new EditHistory();
   readonly todos = new TodoStore();
   readonly fileFreshness = new FileFreshnessTracker();

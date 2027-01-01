@@ -5,6 +5,11 @@ export const PRICING: Record<string, { input: number; output: number }> = {
   "claude-haiku-4-5-20251001": { input: 1, output: 5 },
 };
 
+/** False for local, free-tier and unlisted models, whose calls are counted as $0. */
+export function hasKnownPrice(model: string): boolean {
+  return Object.hasOwn(PRICING, model);
+}
+
 export function estimateCostUsd(
   model: string,
   inputTokens: number,

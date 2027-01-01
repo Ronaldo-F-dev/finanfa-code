@@ -1,5 +1,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { estimateCostUsd } from "./pricing.js";
+import { checkCostCap } from "./cost-cap.js";
+import { loadSessionCostCap } from "./config.js";
 import { summarizeUntrustedContent } from "./untrusted-content.js";
 import type { AgentSession } from "./session.js";
 import type { UIAdapter } from "../ui/adapter.js";
@@ -956,9 +958,13 @@ async function runSessionTurn(
   let nextCallNeedsVision = Boolean(images?.length);
   const guard = new LoopGuard();
   let stopHookActive = false;
+  const costCap = await loadSessionCostCap(session.cwd);
 
   for (;;) {
-    const iterationStop = guard.checkIterationLimit();
+    // Same handling for both: either one ends the turn before the next call.
+    const iterationStop =
+      checkCostCap(rootSession.getStore() ?? session, session.model, costCap, (text) => ui.writeSystem(text)) ??
+      guard.checkIterationLimit();
     if (iterationStop) {
       ui.writeSystem(iterationStop);
       // Recorded into history, not just shown in the terminal — otherwise
