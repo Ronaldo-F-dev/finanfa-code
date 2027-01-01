@@ -25,9 +25,10 @@ first tagged release.
 - GSM repair tools for Android: `run_fastboot` and `run_edl` (reflash a phone's own firmware), `mobile_read_imei`
   (read-only) and `mobile_frp_status` (read-only). Bypassing Factory Reset Protection and writing an IMEI are
   deliberately not offered.
-- Flashing for MediaTek (`run_mtk`) and Samsung (`run_heimdall`); read-only `mobile_mdm_status` and
-  `mobile_sim_lock_status`. Bypassing Mobile Device Management or a SIM lock is deliberately not offered, for the
-  same reason as the Factory Reset Protection and IMEI tools above.
+- Flashing for MediaTek (`run_mtk`), Samsung (`run_heimdall`) and Xiaomi/Redmi/POCO (`run_miunlock`, which times
+  the official unlock-quota request rather than bypassing the account or the wait); read-only `mobile_mdm_status`
+  and `mobile_sim_lock_status`. Bypassing Mobile Device Management or a SIM lock is deliberately not offered, for
+  the same reason as the Factory Reset Protection and IMEI tools above.
 - `team_board`: sub-agents now share a board while they run, to claim tasks (no two on the same one) and pass on
   findings without waiting for their final report.
 - `/reflect [focus]` saves the lessons of the current conversation to memory, each note approved first.
