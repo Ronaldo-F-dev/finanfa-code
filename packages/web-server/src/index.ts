@@ -64,6 +64,7 @@ import type { UIAdapter } from "@finanfa/core/src/ui/adapter.js";
 import { initTracing } from "@finanfa/core/src/observability/tracing.js";
 import { loadPlugins } from "@finanfa/core/src/plugins/loader.js";
 import { CommandRegistry } from "@finanfa/core/src/commands/registry.js";
+import { UnsafeIdError } from "@finanfa/core/src/util/id-file.js";
 import { mkdir, writeFile, readdir, readFile, rm, stat } from "node:fs/promises";
 import JSZip from "jszip";
 import {
@@ -640,7 +641,13 @@ app.delete("/api/sessions/:id", async (req, res) => {
       return;
     }
   }
-  await AgentSession.delete(cwd, req.params.id);
+  try {
+    await AgentSession.delete(cwd, req.params.id);
+  } catch (err) {
+    if (!(err instanceof UnsafeIdError)) throw err;
+    res.status(400).json({ error: err.message });
+    return;
+  }
   res.json({ ok: true });
 });
 
