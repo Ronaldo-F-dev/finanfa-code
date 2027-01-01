@@ -343,6 +343,26 @@ Read-only diagnostics, over `adb`:
   the SIM network-locked); the device's own report, not carrier-verified, and not every baseband exposes it
   accurately. `riskLevel: safe`.
 
+## iOS jailbreak (repair-shop)
+
+Unlike everything in the GSM repair section above, this is a real bypass, not a vendor-sanctioned maintenance
+mode: Apple provides no official unlock path the way Android OEMs provide bootloader unlock or EDL/Download-Agent
+modes, so a jailbreak tool works by patching Apple's own boot chain and disabling its code-signing enforcement.
+
+- `run_liter8` — [Xplo8E/Liter8](https://github.com/Xplo8E/Liter8) (MIT, macOS only), a **tethered** jailbreak
+  for **iOS 27 on iPhone 11 only** (a couple of other A13 models experimental). Has no installed command of its
+  own — put your own build (`.build/release/liter8`, or a wrapper pointing at it) on `PATH` as `liter8`, then
+  it's registered. `riskLevel: dangerous`, scoped per two-word subcommand (`fw prepare`, `fw restore-cfw`, ...):
+  `fw prepare`/`fw make-cfw` only touch local files, everything else touches the real, connected phone.
+
+Three limits worth knowing before using it for real, not just before building it:
+
+- **Tethered**: the phone only boots while this Mac is present, running `fw boot`, every single time. A
+  "repaired" phone isn't standalone — it comes back to the shop's Mac at every reboot.
+- **`fw restore-cfw` erases the device.** No undo.
+- It works only for as long as Apple keeps signing that exact iOS build, which can stop without notice — the
+  tool itself can't control or predict that.
+
 ## USB / phone devices
 
 `list_usb_devices` — enumerates USB devices connected to this machine,
