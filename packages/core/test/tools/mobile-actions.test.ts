@@ -53,8 +53,33 @@ describe("mobile_tap and mobile_swipe (real subprocess, fake adb)", () => {
     expect(result.content).toContain("Invalid arguments");
   });
 
-  it.each(["mobile_tap", "mobile_swipe"])("%s asks first, per device", (name) => {
+  it.each(["mobile_tap", "mobile_swipe", "mobile_type", "mobile_key"])("%s asks first, per device", (name) => {
     expect(tool(name).riskLevel).toBe("ask");
     expect(tool(name).riskKey!({ serial })).toBe(serial);
+  });
+});
+
+describe("mobile_type and mobile_key (real subprocess, fake adb)", () => {
+  it("quotes the text for the device's shell", async () => {
+    await tool("mobile_type").handler({ serial, text: "a b$(id);c'd" }, ctx);
+    expect(sent()).toEqual([["text", `'a b$(id);c'\\''d'`]]);
+  });
+
+  it("splits a literal %s, which input would type as a space", async () => {
+    await tool("mobile_type").handler({ serial, text: "100%sure" }, ctx);
+    expect(sent()).toEqual([["text", "'100%'"], ["text", "'sure'"]]);
+  });
+
+  it.each(["é", "two\nlines", ""])("refuses %o, which input can't type", async (text) => {
+    const result = await tool("mobile_type").handler({ serial, text }, ctx);
+    expect(result.isError).toBe(true);
+    expect(sent()).toEqual([]);
+  });
+
+  it("presses a known key, and refuses any other", async () => {
+    await tool("mobile_key").handler({ serial, key: "back" }, ctx);
+    const unknown = await tool("mobile_key").handler({ serial, key: "toString" }, ctx);
+    expect(unknown.isError).toBe(true);
+    expect(sent()).toEqual([["keyevent", "KEYCODE_BACK"]]);
   });
 });

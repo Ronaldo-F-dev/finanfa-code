@@ -1,12 +1,23 @@
 import type { ToolDefinition, ToolResult } from "../../core/types.js";
 import { adbFailure, invalidSerial, runAdb, SERIAL_PROPERTY } from "./mobile.js";
 
-// Acting on an Android device: tap and swipe (type and keys follow). All of it
+// Acting on an Android device: tap, swipe, type and press keys. All of it
 // goes through `adb shell input`, and asks first: on a real phone a tap can
 // send a message or buy something.
 
 const DEFAULT_SWIPE_MS = 300;
 const MAX_GESTURE_MS = 10_000;
+const MAX_TYPED_CHARS = 2_000;
+
+/** The keys worth pressing in an app. A closed list: `input keyevent` silently ignores a name it doesn't know. */
+const KEYS: Record<string, string> = {
+  back: "KEYCODE_BACK",
+  home: "KEYCODE_HOME",
+  recent_apps: "KEYCODE_APP_SWITCH",
+  enter: "KEYCODE_ENTER",
+  tab: "KEYCODE_TAB",
+  delete: "KEYCODE_DEL",
+};
 
 const POINT = { type: "integer", description: "Pixels, as reported by mobile_ui" } as const;
 
@@ -99,6 +110,76 @@ function createMobileSwipeTool(adbBin: string): ToolDefinition<SwipeInput> {
   };
 }
 
+/**
+ * The `input text` arguments typing `text`, quoted: adb joins them into a command
+ * line for the device's shell. `input` also reads "%s" as a space, so a literal
+ * "%s" is split over two calls.
+ */
+export function textArguments(text: string): string[] {
+  return text.split(/(?<=%)(?=s)/).map((part) => `'${part.replaceAll("'", `'\\''`)}'`);
+}
+
+interface TypeInput {
+  serial: string;
+  text: string;
+}
+
+function createMobileTypeTool(adbBin: string): ToolDefinition<TypeInput> {
+  return {
+    name: "mobile_type",
+    description:
+      "Type text into the focused field of an Android device (tap the field first). Plain ASCII on one line only: " +
+      "Android's input command can't type accents or emoji. Submit with mobile_key enter.",
+    riskLevel: "ask",
+    inputSchema: {
+      type: "object",
+      properties: { serial: SERIAL_PROPERTY, text: { type: "string", description: "Printable ASCII" } },
+      required: ["serial", "text"],
+    },
+    riskKey: (input) => input.serial,
+    describeCall: (input) => `type ${JSON.stringify(input.text)} on ${input.serial}`,
+    async handler(input, ctx) {
+      const refused = invalidSerial(input.serial);
+      if (refused) return refused;
+      if (typeof input.text !== "string" || !/^[ -~]+$/.test(input.text) || input.text.length > MAX_TYPED_CHARS) {
+        return { content: `text must be 1 to ${MAX_TYPED_CHARS} printable ASCII characters, without accents or line breaks.`, isError: true };
+      }
+      for (const argument of textArguments(input.text)) {
+        const failed = await sendInput(adbBin, input.serial, ["text", argument], ctx.signal);
+        if (failed) return failed;
+      }
+      return { content: `Typed ${input.text.length} characters. Use mobile_ui to see the result.`, isError: false };
+    },
+  };
+}
+
+interface KeyInput {
+  serial: string;
+  key: string;
+}
+
+function createMobileKeyTool(adbBin: string): ToolDefinition<KeyInput> {
+  return {
+    name: "mobile_key",
+    description: "Press a key of an Android device: back, home, recent_apps, enter, tab or delete.",
+    riskLevel: "ask",
+    inputSchema: {
+      type: "object",
+      properties: { serial: SERIAL_PROPERTY, key: { type: "string", enum: Object.keys(KEYS) } },
+      required: ["serial", "key"],
+    },
+    riskKey: (input) => input.serial,
+    describeCall: (input) => `press ${input.key} on ${input.serial}`,
+    async handler(input, ctx) {
+      const refused = invalidSerial(input.serial);
+      if (refused) return refused;
+      if (!Object.hasOwn(KEYS, input.key)) return { content: `key must be one of: ${Object.keys(KEYS).join(", ")}.`, isError: true };
+      const failed = await sendInput(adbBin, input.serial, ["keyevent", KEYS[input.key]!], ctx.signal);
+      return failed ?? { content: `Pressed ${input.key}.`, isError: false };
+    },
+  };
+}
+
 export function createMobileActionTools(adbBin: string): ToolDefinition[] {
-  return [createMobileTapTool(adbBin), createMobileSwipeTool(adbBin)];
+  return [createMobileTapTool(adbBin), createMobileSwipeTool(adbBin), createMobileTypeTool(adbBin), createMobileKeyTool(adbBin)];
 }
