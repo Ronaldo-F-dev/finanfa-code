@@ -134,6 +134,13 @@ describe("web-server WhatsApp inbound channel (real subprocess, real HMAC-signed
     expect(await res.text()).toBe("12345");
   });
 
+  it("refuses to echo a challenge that isn't a number", async () => {
+    const url = `http://127.0.0.1:${port}/api/channels/whatsapp/webhook?hub.mode=subscribe&hub.verify_token=${VERIFY_TOKEN}&hub.challenge=${encodeURIComponent("<script>")}`;
+    const res = await fetch(url);
+    expect(res.status).toBe(400);
+    expect(await res.text()).not.toContain("<script>");
+  });
+
   it("rejects a GET handshake with the wrong verify token", async () => {
     const url = `http://127.0.0.1:${port}/api/channels/whatsapp/webhook?hub.mode=subscribe&hub.verify_token=wrong&hub.challenge=12345`;
     const res = await fetch(url);
