@@ -15,8 +15,14 @@ function freshPort(): number {
   return nextPort++;
 }
 
+// Generous on purpose: starting a Node process takes more than 5s on a loaded CI
+// runner. The supervisor returns as soon as the service answers, so a fast
+// machine doesn't wait any longer.
+const READY_TIMEOUT_MS = 30_000;
+const TEST_TIMEOUT_MS = READY_TIMEOUT_MS + 10_000;
+
 function serviceFor(port: number): LocalServiceConfig {
-  return { command: FAKE_SERVICE, args: ["--port", String(port)], readyTimeoutMs: 5000 };
+  return { command: FAKE_SERVICE, args: ["--port", String(port)], readyTimeoutMs: READY_TIMEOUT_MS };
 }
 
 describe("local-model-manager (generic supervisor, real subprocess fake service)", () => {
@@ -36,7 +42,7 @@ describe("local-model-manager (generic supervisor, real subprocess fake service)
     expect(result).toEqual({ state: "started" });
     expect(await checkRunningModel(baseUrl)).toBeTruthy();
     await stopLocalService({ baseUrl }, service);
-  }, 10_000);
+  }, TEST_TIMEOUT_MS);
 
   it("is a no-op (no spawn) when something is already answering there", async () => {
     const port = freshPort();
@@ -48,7 +54,7 @@ describe("local-model-manager (generic supervisor, real subprocess fake service)
     const second = await ensureLocalService({ baseUrl }, service);
     expect(second).toEqual({ state: "already-running" });
     await stopLocalService({ baseUrl }, service);
-  }, 10_000);
+  }, TEST_TIMEOUT_MS);
 
   it("two concurrent callers for the same service only spawn once", async () => {
     const port = freshPort();
@@ -63,7 +69,7 @@ describe("local-model-manager (generic supervisor, real subprocess fake service)
     expect(b).toEqual({ state: "started" });
     expect(await checkRunningModel(baseUrl)).toBeTruthy();
     await stopLocalService({ baseUrl }, service);
-  }, 10_000);
+  }, TEST_TIMEOUT_MS);
 
   it("reports start-failed when the health check never comes up", async () => {
     const port = freshPort();
@@ -101,5 +107,5 @@ describe("local-model-manager (generic supervisor, real subprocess fake service)
 
     await new Promise((resolve) => setTimeout(resolve, 600));
     expect(await checkRunningModel(baseUrl)).toBeUndefined();
-  }, 10_000);
+  }, TEST_TIMEOUT_MS);
 });
