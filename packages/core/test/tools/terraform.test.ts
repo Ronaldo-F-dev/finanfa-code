@@ -6,9 +6,9 @@ const ctx = { cwd: "/tmp", sessionId: "s", signal: new AbortController().signal 
 const FAKE_TERRAFORM = fileURLToPath(new URL("../fixtures/fake-terraform.mjs", import.meta.url));
 
 describe("terraform tools (real subprocess, fake terraform stand-in — no real cloud provider to point a real binary at)", () => {
-  it("terraform_init has 'safe' risk level and a real 'init' argv", async () => {
+  it("terraform_init has 'ask' risk level and a real 'init' argv", async () => {
     const [init] = createTerraformTools({ terraformBinary: FAKE_TERRAFORM });
-    expect(init.riskLevel).toBe("safe");
+    expect(init.riskLevel).toBe("ask");
     expect(init.describeCall?.({ directory: "/tmp" })).toBe("terraform init (in /tmp)");
 
     const result = await init.handler({ directory: "/tmp" }, ctx);
@@ -16,9 +16,9 @@ describe("terraform tools (real subprocess, fake terraform stand-in — no real 
     expect(result.content).toContain('["init"]');
   });
 
-  it("terraform_plan has 'safe' risk level and a real 'plan' argv", async () => {
+  it("terraform_plan has 'ask' risk level and a real 'plan' argv", async () => {
     const [, plan] = createTerraformTools({ terraformBinary: FAKE_TERRAFORM });
-    expect(plan.riskLevel).toBe("safe");
+    expect(plan.riskLevel).toBe("ask");
     expect(plan.describeCall?.({ directory: "/tmp", args: ["-var-file=prod.tfvars"] })).toBe(
       "terraform plan -var-file=prod.tfvars (in /tmp)",
     );

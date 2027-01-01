@@ -216,6 +216,10 @@ first tagged release.
 
 ### Security
 
+- `terraform_init` and `terraform_plan` now ask for approval: they download and run the providers a directory
+  names, and `plan` can run any program an `external` data source names.
+- The permissions example in `docs/configuration.md` used `"prompt"`, which is not a decision and let every
+  call through without asking. If you copied it, replace it with `"ask"`.
 - The MCP OAuth callback page and the WhatsApp webhook check answered with request values as HTML; both are
   plain text now.
 - A session id containing `../` reached any `.json` file the server could access: `DELETE /api/sessions/:id`

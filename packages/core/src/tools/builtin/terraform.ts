@@ -26,6 +26,9 @@ interface TerraformDirInput {
   timeout_ms?: number;
 }
 
+/** The extra flags as they follow the subcommand in a call's description. */
+const extraArgs = (args?: string[]) => (args?.length ? ` ${args.join(" ")}` : "");
+
 export function createTerraformTools(options: TerraformToolOptions = {}): ToolDefinition[] {
   const binary = options.terraformBinary ?? "terraform";
 
@@ -35,7 +38,8 @@ export function createTerraformTools(options: TerraformToolOptions = {}): ToolDe
       "Initialize a Terraform working directory (`terraform init`), downloads providers/modules and sets up " +
       "backend state. Doesn't change any infrastructure. Pass extra real terraform flags in `args`, e.g. " +
       "['-upgrade'], ['-reconfigure'].",
-    riskLevel: "safe",
+    // Not "safe": downloads and installs the providers and modules the directory's files name.
+    riskLevel: "ask",
     inputSchema: {
       type: "object",
       properties: {
@@ -45,7 +49,7 @@ export function createTerraformTools(options: TerraformToolOptions = {}): ToolDe
       },
       required: ["directory"],
     },
-    describeCall: (input) => `terraform init${input.args?.length ? ` ${input.args.join(" ")}` : ""} (in ${input.directory})`,
+    describeCall: (input) => `terraform init${extraArgs(input.args)} (in ${input.directory})`,
     async handler(input, ctx) {
       return runSubprocess(binary, {
         cwd: input.directory,
@@ -62,7 +66,8 @@ export function createTerraformTools(options: TerraformToolOptions = {}): ToolDe
     description:
       "Compute a Terraform execution plan (`terraform plan`), read-only, shows what would change without " +
       "applying it. Pass extra real terraform flags in `args`, e.g. ['-var-file=prod.tfvars'], ['-out=plan.tfplan'].",
-    riskLevel: "safe",
+    // Not "safe": planning runs those providers, and any program an `external` data source names.
+    riskLevel: "ask",
     inputSchema: {
       type: "object",
       properties: {
@@ -72,7 +77,7 @@ export function createTerraformTools(options: TerraformToolOptions = {}): ToolDe
       },
       required: ["directory"],
     },
-    describeCall: (input) => `terraform plan${input.args?.length ? ` ${input.args.join(" ")}` : ""} (in ${input.directory})`,
+    describeCall: (input) => `terraform plan${extraArgs(input.args)} (in ${input.directory})`,
     async handler(input, ctx) {
       return runSubprocess(binary, {
         cwd: input.directory,
@@ -104,7 +109,7 @@ export function createTerraformTools(options: TerraformToolOptions = {}): ToolDe
       required: ["directory"],
     },
     describeCall: (input) =>
-      `terraform apply -auto-approve${input.args?.length ? ` ${input.args.join(" ")}` : ""} (in ${input.directory}), ` +
+      `terraform apply -auto-approve${extraArgs(input.args)} (in ${input.directory}), ` +
       "applies real infra changes without terraform's own interactive confirmation",
     async handler(input, ctx) {
       return runSubprocess(binary, {
@@ -139,7 +144,7 @@ export function createTerraformTools(options: TerraformToolOptions = {}): ToolDe
       required: ["directory"],
     },
     describeCall: (input) =>
-      `terraform destroy -auto-approve${input.args?.length ? ` ${input.args.join(" ")}` : ""} (in ${input.directory}), ` +
+      `terraform destroy -auto-approve${extraArgs(input.args)} (in ${input.directory}), ` +
       "DESTROYS real infrastructure without terraform's own interactive confirmation",
     async handler(input, ctx) {
       return runSubprocess(binary, {

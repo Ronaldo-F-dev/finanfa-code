@@ -25,14 +25,14 @@ agent types each also have a global counterpart under `~/.finanfa-code/`
   "rules": [
     { "tool": "bash", "keyPrefix": "git", "cwdPrefix": "packages/web-client", "decision": "allow" }
   ],
-  "defaultForRiskLevel": { "safe": "allow", "ask": "prompt", "dangerous": "prompt" },
+  "defaultForRiskLevel": { "safe": "allow", "ask": "ask", "dangerous": "ask" },
   "hooks": {
     "PreToolUse": [{ "command": "..." }]
   }
 }
 ```
 
-`tool: "*"` matches every tool. `keyPrefix`/`cwdPrefix` are each optional
+A decision is `allow`, `ask` or `deny`. `tool: "*"` matches every tool. `keyPrefix`/`cwdPrefix` are each optional
 — both must match when both are given. `cwdPrefix` scopes a rule to part
 of a monorepo, e.g. auto-allowing `bash` inside one already-reviewed
 directory without loosening it everywhere else. `hooks` runs shell
