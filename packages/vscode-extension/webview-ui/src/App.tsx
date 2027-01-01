@@ -8,6 +8,7 @@ import { SessionHistory } from "./components/SessionHistory";
 import { McpPanel } from "./components/McpPanel";
 import { MemoryPanel } from "./components/MemoryPanel";
 import { ToolsPanel } from "./components/ToolsPanel";
+import { TodoBoard } from "./components/TodoBoard";
 
 /**
  * Root component — the webview equivalent of web-client's App.tsx, minus
@@ -21,6 +22,7 @@ export function App() {
     timeline,
     busy,
     permissionRequest,
+    status,
     sessionInfo,
     models,
     effortTiers,
@@ -31,6 +33,7 @@ export function App() {
     interrupt,
     newChat,
     compact,
+    setPlanMode,
     switchModel,
     setEffort,
     pullOllamaModel,
@@ -47,6 +50,7 @@ export function App() {
     mcpConnect,
     mcpToggle,
     mcpReload,
+    todos,
     toolsStatus,
     requestToolsStatus,
     setToolEnabled,
@@ -62,6 +66,7 @@ export function App() {
   const [input, setInput] = useState("");
   const [pendingImages, setPendingImages] = useState<Attachment[]>([]);
   const [mcpOpen, setMcpOpen] = useState(false);
+  const [todosOpen, setTodosOpen] = useState(false);
   const [toolsOpen, setToolsOpen] = useState(false);
   const [memoryOpen, setMemoryOpen] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -163,6 +168,15 @@ export function App() {
           >
             Outils
           </button>
+          <button
+            type="button"
+            className="btn btn-ghost"
+            onClick={() => setTodosOpen(true)}
+            disabled={!connected}
+            title="Voir la liste des tâches que l'agent suit pour ce tour"
+          >
+            Tâches{todos.length > 0 ? ` · ${todos.length}` : ""}
+          </button>
           {timeline.length > 0 && (
             <button
               type="button"
@@ -174,6 +188,15 @@ export function App() {
               Compacter
             </button>
           )}
+          <button
+            type="button"
+            className={`btn btn-ghost btn-plan-mode${status?.planMode ? " btn-plan-mode-active" : ""}`}
+            onClick={() => setPlanMode(!status?.planMode)}
+            disabled={!connected}
+            title="Mode plan : tant qu'actif, seuls les outils en lecture seule fonctionnent jusqu'à ce que l'agent présente un plan à valider"
+          >
+            {status?.planMode ? "◆ Mode plan" : "Mode plan"}
+          </button>
           <button type="button" className="btn btn-ghost" onClick={handleNewChat} disabled={!connected} title="Démarrer une nouvelle conversation">
             + Nouvelle conversation
           </button>
@@ -217,6 +240,7 @@ export function App() {
       />
 
       {permissionRequest && <PermissionModal request={permissionRequest} onAnswer={(answer) => answerPermission(permissionRequest.requestId, answer)} />}
+      {todosOpen && <TodoBoard todos={todos} onClose={() => setTodosOpen(false)} />}
       {mcpOpen && (
         <McpPanel
           servers={mcpServers}

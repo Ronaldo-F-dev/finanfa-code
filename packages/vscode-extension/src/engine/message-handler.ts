@@ -61,6 +61,13 @@ export function createChatMessageHandler(
   async function handleWebviewReady(): Promise<void> {
     sendSessionInfo();
     post({ type: "history", messages: buildHistoryReplay(runner.session) });
+    // The webview outlives a session switch: without this, the plan mode toggle
+    // keeps the previous conversation's state.
+    postStatus();
+    // Replayed like web-server does on WS connect: session.todos is persisted
+    // with the session, so a resumed conversation keeps its board instead of
+    // showing an empty one until the next todo_write call.
+    post({ type: "todos", todos: runner.session.todos.list() });
     // Replaces web-client's fetch("/api/models")/fetch("/api/effort-tiers")
     // — no HTTP API in the extension, so both are pushed once up front
     // instead (see the plan's §1 on model_list being new vocabulary).
@@ -187,6 +194,28 @@ export function createChatMessageHandler(
     await handleMcpStatus();
   }
 
+  function handleSetPlanMode(msg: WebviewMessage): void {
+    if (typeof msg.enabled !== "boolean") return;
+    runner.session.planMode = msg.enabled;
+    // Push a status right away instead of waiting for the next turn's own
+    // status update: the toggle button should reflect the click immediately,
+    // not only once the user sends another message.
+    postStatus();
+  }
+
+  /** Same shape web-server's handleSetPlanMode sends. */
+  function postStatus(): void {
+    post({
+      type: "status",
+      status: {
+        tokens: runner.session.usage.inputTokens + runner.session.usage.outputTokens,
+        costUsd: runner.session.costUsd,
+        model: runner.session.model,
+        planMode: runner.session.planMode,
+      },
+    });
+  }
+
   function handleToolsStatus(): void {
     post({ type: "tools_status", tools: runner.listToolStatus() });
   }
@@ -299,6 +328,8 @@ export function createChatMessageHandler(
         return handlePullOllamaModel(msg);
       case "compact":
         return handleCompact();
+      case "set_plan_mode":
+        return handleSetPlanMode(msg);
       case "interrupt":
         return handleInterrupt();
       case "mcp_status":

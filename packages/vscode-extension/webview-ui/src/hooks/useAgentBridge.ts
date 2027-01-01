@@ -47,6 +47,14 @@ export interface McpServerStatus {
   inProject: boolean;
 }
 
+export type TodoStatus = "pending" | "in_progress" | "completed";
+
+/** One row of the "todos" payload — a live mirror of the agent's own todo_write checklist, same shape web-client's TodoPanel consumes. */
+export interface TodoItem {
+  content: string;
+  status: TodoStatus;
+}
+
 /** One row of the "tools_status" payload the panel groups by riskLevel — enabled mirrors the session's disabledTools set on the extension side. */
 export interface ToolStatus {
   name: string;
@@ -178,6 +186,7 @@ export function useAgentBridge() {
   // Distinguishes "the extension hasn't answered yet" from "the panel is
   // genuinely empty" — same loaded flag web-client's own MCP panel uses.
   const [mcpLoaded, setMcpLoaded] = useState(false);
+  const [todos, setTodos] = useState<TodoItem[]>([]);
   const [toolsStatus, setToolsStatus] = useState<ToolStatus[]>([]);
   const [memoryStatus, setMemoryStatus] = useState<MemoryStatus>({ memories: [], skills: [] });
   // Same loaded flag as mcpLoaded: "no entry yet" must not render as "the
@@ -293,6 +302,9 @@ export function useAgentBridge() {
           setMcpServers(msg.servers);
           setMcpLoaded(true);
           break;
+        case "todos":
+          setTodos(msg.todos ?? []);
+          break;
         case "tools_status":
           setToolsStatus(msg.tools);
           break;
@@ -358,6 +370,9 @@ export function useAgentBridge() {
   const interrupt = useCallback(() => vscode.postMessage({ type: "interrupt" }), []);
   const newChat = useCallback(() => vscode.postMessage({ type: "new_chat" }), []);
   const compact = useCallback(() => vscode.postMessage({ type: "compact" }), []);
+  // Same gate as /plan in the CLI and web-server's set_plan_mode: core's
+  // runTurn only allows read-only tools and exit_plan_mode while this is on.
+  const setPlanMode = useCallback((enabled: boolean) => vscode.postMessage({ type: "set_plan_mode", enabled }), []);
   const switchModel = useCallback(
     (newModel: string, family: string, baseUrl?: string) => vscode.postMessage({ type: "set_model", model: newModel, family, baseUrl }),
     [],
@@ -431,6 +446,7 @@ export function useAgentBridge() {
     interrupt,
     newChat,
     compact,
+    setPlanMode,
     switchModel,
     setEffort,
     pullOllamaModel,
@@ -448,6 +464,7 @@ export function useAgentBridge() {
     mcpConnect,
     mcpToggle,
     mcpReload,
+    todos,
     toolsStatus,
     requestToolsStatus,
     setToolEnabled,

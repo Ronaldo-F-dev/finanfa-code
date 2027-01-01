@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -52,10 +52,11 @@ async function makeFakeRunner(
 }
 
 describe("createChatMessageHandler", () => {
-  it("webview_ready posts session_info followed by the replayed history, then model_list/effort_tiers", async () => {
+  it("webview_ready posts session_info, the replayed history and todo list, then model_list/effort_tiers", async () => {
     const { runner, dir } = await makeFakeRunner();
     try {
       runner.session.messages = [{ role: "user", content: "earlier" }, { role: "assistant", content: "reply" }];
+      runner.session.todos.set([{ content: "ship the todo board", status: "in_progress" }]);
       const post = vi.fn();
       const handle = createChatMessageHandler(runner, vi.fn(), post);
 
@@ -71,6 +72,7 @@ describe("createChatMessageHandler", () => {
           { role: "assistant", content: "reply" },
         ],
       });
+      expect(post).toHaveBeenCalledWith({ type: "todos", todos: [{ content: "ship the todo board", status: "in_progress" }] });
       expect(runner.listModels).toHaveBeenCalled();
       expect(post).toHaveBeenCalledWith(expect.objectContaining({ type: "model_list", models: [] }));
       expect(post).toHaveBeenCalledWith(expect.objectContaining({ type: "effort_tiers", tiers: [] }));
@@ -202,6 +204,55 @@ describe("createChatMessageHandler", () => {
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
+  });
+
+  describe("plan mode", () => {
+    let dir: string;
+    let session: Awaited<ReturnType<typeof makeFakeRunner>>["runner"]["session"];
+    let handle: ReturnType<typeof createChatMessageHandler>;
+    const post = vi.fn();
+    const status = (planMode: boolean) => ({ type: "status", status: expect.objectContaining({ model: "m", planMode }) });
+
+    beforeEach(async () => {
+      const fake = await makeFakeRunner();
+      dir = fake.dir;
+      session = fake.runner.session;
+      post.mockClear();
+      handle = createChatMessageHandler(fake.runner, vi.fn(), post);
+    });
+
+    afterEach(async () => {
+      await rm(dir, { recursive: true, force: true });
+    });
+
+    it("is posted on webview_ready, so a new conversation resets the toggle", async () => {
+      await handle({ type: "webview_ready" });
+
+      expect(post).toHaveBeenCalledWith(status(false));
+    });
+
+    it("is enabled and posted right away, without waiting for a turn", async () => {
+      await handle({ type: "set_plan_mode", enabled: true });
+
+      expect(session.planMode).toBe(true);
+      expect(post).toHaveBeenCalledWith(status(true));
+    });
+
+    it("is turned back off", async () => {
+      await handle({ type: "set_plan_mode", enabled: true });
+      await handle({ type: "set_plan_mode", enabled: false });
+
+      expect(session.planMode).toBe(false);
+      expect(post).toHaveBeenLastCalledWith(status(false));
+    });
+
+    it("ignores a non-boolean value without posting a status", async () => {
+      await handle({ type: "set_plan_mode", enabled: "yes" });
+      await handle({ type: "set_plan_mode" });
+
+      expect(session.planMode).toBe(false);
+      expect(post).not.toHaveBeenCalledWith(expect.objectContaining({ type: "status" }));
+    });
   });
 
   it("interrupt aborts every active controller on the session", async () => {
