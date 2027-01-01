@@ -35,7 +35,8 @@ export function createTerraformTools(options: TerraformToolOptions = {}): ToolDe
       "Initialize a Terraform working directory (`terraform init`), downloads providers/modules and sets up " +
       "backend state. Doesn't change any infrastructure. Pass extra real terraform flags in `args`, e.g. " +
       "['-upgrade'], ['-reconfigure'].",
-    riskLevel: "safe",
+    // Not "safe": downloads and installs the providers and modules the directory's files name.
+    riskLevel: "ask",
     inputSchema: {
       type: "object",
       properties: {
@@ -62,7 +63,8 @@ export function createTerraformTools(options: TerraformToolOptions = {}): ToolDe
     description:
       "Compute a Terraform execution plan (`terraform plan`), read-only, shows what would change without " +
       "applying it. Pass extra real terraform flags in `args`, e.g. ['-var-file=prod.tfvars'], ['-out=plan.tfplan'].",
-    riskLevel: "safe",
+    // Not "safe": planning runs those providers, and any program an `external` data source names.
+    riskLevel: "ask",
     inputSchema: {
       type: "object",
       properties: {
