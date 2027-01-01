@@ -126,7 +126,7 @@ describe("FileOAuthClientProvider", () => {
   // flow's local server failed to bind, and the redirect back landed on
   // "This site can't be reached" with nothing there to explain why.
   it("shows the error param as plain text, never as markup", async () => {
-    const port = 51795;
+    const port = 51794;
     const provider = new FileOAuthClientProvider("github", port);
     const assertion = expect(provider.waitForCallback()).rejects.toThrow(/script/);
 
