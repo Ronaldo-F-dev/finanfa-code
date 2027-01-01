@@ -1,10 +1,22 @@
 #!/usr/bin/env node
 // Stand-in for adb in mobile.test.ts.
+import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import sharp from "sharp";
 
 const args = process.argv.slice(2);
 
-if (args.join(" ") === "devices -l") {
+const booted = () => {
+  const file = process.env.FAKE_EMULATOR_STATE;
+  return file && existsSync(file) ? readFileSync(file, "utf-8").split(" ")[0] : "";
+};
+
+if (args.join(" ") === "devices") {
+  process.stdout.write("List of devices attached\nemulator-5554\tdevice\n\n");
+} else if (args.join(" ") === "-s emulator-5554 emu avd name") {
+  process.stdout.write(`${booted() || "Other_AVD"}\r\nOK\r\n`);
+} else if (args.join(" ") === "-s emulator-5554 shell getprop sys.boot_completed") {
+  process.stdout.write("1\n");
+} else if (args.join(" ") === "devices -l") {
   process.stdout.write(
     "* daemon started successfully\n" +
       "List of devices attached\n" +
@@ -22,9 +34,14 @@ if (args.join(" ") === "devices -l") {
       node('text="Sign &amp; &quot;go&quot;&#10;now" resource-id="com.app:id/login" clickable="true" bounds="[100,200][300,300]"') +
       node('text="hunter2" password="true" focused="true" bounds="[0,400][200,500]"') +
       node('text="" content-desc="Back" clickable="true" enabled="false" bounds="[0,0][100,100]"') +
+      node(`text='Say "hi" &apos;now&apos;' bounds="[0,600][200,700]"`) +
       node('text="off screen" bounds="[221,2133][717,2097]"') +
       "</node></hierarchy>UI hierchary dumped to: /dev/tty\n",
   );
+} else if (args[1] === "emulator-5554" && args[2] === "shell" && args[3] === "input") {
+  // Succeeds silently, like the real one; FAKE_ADB_LOG records what it was asked.
+  if (process.env.FAKE_ADB_LOG) appendFileSync(process.env.FAKE_ADB_LOG, `${JSON.stringify(args.slice(4))}\n`);
+  if (args.includes("9999")) process.stdout.write("Error: Invalid arguments for command: tap\n");
 } else if (args[1] === "emulator-5556") {
   process.stdout.write("ERROR: could not get idle state.\n");
 } else if (args[1] === "gone") {

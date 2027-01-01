@@ -222,15 +222,21 @@ its stated limitations.
 
 ## Mobile apps (Android)
 
-Registered when `adb` is on the `PATH`. They let the agent see the app it is working on.
+Registered when `adb` is on the `PATH`. They let the agent see the app it is working on, and use it.
 
 - `mobile_devices` — the connected phones and emulators, with their serials. `riskLevel: safe`.
 - `mobile_screenshot` — the screen as an image the model looks at. `riskLevel: ask`.
 - `mobile_ui` — the visible elements as text, with the coordinates of each. `riskLevel: ask`.
+- `mobile_start_emulator` — starts an Android virtual device and waits until it has booted. It stays open.
+- `mobile_tap`, `mobile_swipe`, `mobile_type`, `mobile_key` — tap (or long-press), swipe, type into the focused
+  field, press back/home/enter/tab/delete/recent apps. `mobile_type` takes plain ASCII only: Android's `input`
+  command can't type accents or emoji.
 
-The last two send whatever is on the screen to your model's provider, which on a real phone can include
-private messages or codes: approval is asked per device. Tapping, typing and installing aren't covered yet
-(`run_adb_command` can do them).
+All of these but `mobile_devices` are `riskLevel: ask`, approved per device. On a real phone a tap can send a
+message or buy something.
+
+`mobile_screenshot` and `mobile_ui` send whatever is on the screen to your model's provider, which on a real phone can include
+private messages or codes. Installing apps and reading their logs aren't covered yet (`run_adb_command` can).
 
 ## USB / phone devices
 

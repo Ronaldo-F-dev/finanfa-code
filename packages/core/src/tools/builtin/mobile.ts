@@ -1,6 +1,8 @@
 import { spawn } from "node:child_process";
 import sharp from "sharp";
 import type { ToolDefinition, ToolResult } from "../../core/types.js";
+import { createMobileActionTools } from "./mobile-actions.js";
+import { createMobileStartEmulatorTool } from "./mobile-emulator.js";
 
 // Lets the agent see the app it is working on: which Android devices and
 // emulators are there, what a screen looks like and what is on it. The raw
@@ -91,7 +93,7 @@ interface DeviceInput {
   serial: string;
 }
 
-const SERIAL_PROPERTY = { type: "string", description: "The device's serial, from mobile_devices" } as const;
+export const SERIAL_PROPERTY = { type: "string", description: "The device's serial, from mobile_devices" } as const;
 
 /** A serial goes to adb as an argument of its own: refuse what couldn't be one, such as another option. */
 export function invalidSerial(serial: string): ToolResult | undefined {
@@ -183,7 +185,8 @@ function describeNode(attrs: Map<string, string>): string | undefined {
 export function parseUiDump(output: string): string[] | undefined {
   if (!output.includes("<hierarchy")) return undefined;
   return [...output.matchAll(/<node ([^>]*)>/g)].flatMap((node) => {
-    const attrs = new Map([...node[1]!.matchAll(/([\w-]+)="([^"]*)"/g)].map((a) => [a[1]!, a[2]!]));
+    // A value holding double quotes comes between single ones.
+    const attrs = new Map([...node[1]!.matchAll(/([\w-]+)=(?:"([^"]*)"|'([^']*)')/g)].map((a) => [a[1]!, a[2] ?? a[3]!]));
     return describeNode(attrs) ?? [];
   });
 }
@@ -218,5 +221,11 @@ function createMobileUiTool(adbBin: string): ToolDefinition<DeviceInput> {
 
 export function createMobileTools(options: MobileToolsOptions = {}): ToolDefinition[] {
   const adbBin = options.adbBinary ?? "adb";
-  return [createMobileDevicesTool(adbBin), createMobileScreenshotTool(adbBin), createMobileUiTool(adbBin)];
+  return [
+    createMobileDevicesTool(adbBin),
+    createMobileStartEmulatorTool(adbBin),
+    createMobileScreenshotTool(adbBin),
+    createMobileUiTool(adbBin),
+    ...createMobileActionTools(adbBin),
+  ];
 }
