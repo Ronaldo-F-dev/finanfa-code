@@ -119,6 +119,51 @@ export function textArguments(text: string): string[] {
   return text.split(/(?<=%)(?=s)/).map((part) => `'${part.replaceAll("'", `'\\''`)}'`);
 }
 
+// Beyond ASCII, `input text` crashes. The device's virtual keyboard still has
+// these on Alt: a few letters, and "dead keys" that accent the letter typed next.
+const ALT = "KEYCODE_ALT_LEFT";
+const ALT_LETTERS: Record<string, string[]> = {
+  ç: [ALT, "KEYCODE_C"],
+  Ç: [ALT, "KEYCODE_SHIFT_LEFT", "KEYCODE_C"],
+  ß: [ALT, "KEYCODE_S"],
+};
+/** Keyed by the Unicode combining mark each dead key puts on a letter. */
+const DEAD_KEYS: Record<string, string> = {
+  "\u0300": "KEYCODE_GRAVE",
+  "\u0301": "KEYCODE_E",
+  "\u0302": "KEYCODE_I",
+  "\u0303": "KEYCODE_N",
+  "\u0308": "KEYCODE_U",
+};
+
+/** The `input` commands typing `text`, or the characters of it that can't be typed. */
+export function typingSteps(text: string): { steps: string[][] } | { untypable: string[] } {
+  const steps: string[][] = [];
+  const untypable = new Set<string>();
+  let plain = "";
+  const flush = () => {
+    if (plain) steps.push(...textArguments(plain).map((argument) => ["text", argument]));
+    plain = "";
+  };
+  for (const char of text.normalize("NFC")) {
+    const [letter, mark, ...more] = char.normalize("NFD");
+    if (/^[ -~]$/.test(char)) {
+      plain += char;
+    } else if (Object.hasOwn(ALT_LETTERS, char)) {
+      flush();
+      steps.push(["keycombination", ...ALT_LETTERS[char]!]);
+    } else if (/^[A-Za-z]$/.test(letter!) && mark && Object.hasOwn(DEAD_KEYS, mark) && more.length === 0) {
+      flush();
+      steps.push(["keycombination", ALT, DEAD_KEYS[mark]!]);
+      plain = letter!;
+    } else {
+      untypable.add(char);
+    }
+  }
+  flush();
+  return untypable.size > 0 ? { untypable: [...untypable] } : { steps };
+}
+
 interface TypeInput {
   serial: string;
   text: string;
@@ -128,12 +173,12 @@ function createMobileTypeTool(adbBin: string): ToolDefinition<TypeInput> {
   return {
     name: "mobile_type",
     description:
-      "Type text into the focused field of an Android device (tap the field first). Plain ASCII on one line only: " +
-      "Android's input command can't type accents or emoji. Submit with mobile_key enter.",
+      "Type text into the focused field of an Android device (tap the field first). One line: ASCII and accented " +
+      "letters (é è ê ë ñ ç ...), but not œ, €, curly quotes or emoji. Submit with mobile_key enter.",
     riskLevel: "ask",
     inputSchema: {
       type: "object",
-      properties: { serial: SERIAL_PROPERTY, text: { type: "string", description: "Printable ASCII" } },
+      properties: { serial: SERIAL_PROPERTY, text: { type: "string", description: "One line of text" } },
       required: ["serial", "text"],
     },
     riskKey: (input) => input.serial,
@@ -141,11 +186,17 @@ function createMobileTypeTool(adbBin: string): ToolDefinition<TypeInput> {
     async handler(input, ctx) {
       const refused = invalidSerial(input.serial);
       if (refused) return refused;
-      if (typeof input.text !== "string" || !/^[ -~]+$/.test(input.text) || input.text.length > MAX_TYPED_CHARS) {
-        return { content: `text must be 1 to ${MAX_TYPED_CHARS} printable ASCII characters, without accents or line breaks.`, isError: true };
+      if (typeof input.text !== "string" || input.text.length === 0 || input.text.length > MAX_TYPED_CHARS) {
+        return { content: `text must be 1 to ${MAX_TYPED_CHARS} characters.`, isError: true };
       }
-      for (const argument of textArguments(input.text)) {
-        const failed = await sendInput(adbBin, input.serial, ["text", argument], ctx.signal);
+      // Checked before typing anything, so a refusal never leaves half a text in the field.
+      const typing = typingSteps(input.text);
+      if ("untypable" in typing) {
+        const named = typing.untypable.map((char) => JSON.stringify(char)).join(", ");
+        return { content: `Android's virtual keyboard can't type ${named}. Nothing was typed: rewrite the text without it.`, isError: true };
+      }
+      for (const step of typing.steps) {
+        const failed = await sendInput(adbBin, input.serial, step, ctx.signal);
         if (failed) return failed;
       }
       return { content: `Typed ${input.text.length} characters. Use mobile_ui to see the result.`, isError: false };
