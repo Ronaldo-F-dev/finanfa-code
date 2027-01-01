@@ -212,6 +212,8 @@ first tagged release.
 
 ### Fixed
 
+- VS Code: in a narrow panel the toolbar now wraps instead of pushing its buttons off screen, and the history
+  menu stays visible.
 - After `/compact`, `/rewind <n>` could undo file changes but leave the conversation untouched: checkpoints
   kept indices into the message array compaction had just replaced. Compaction now clears them.
 - A configured local model runtime that isn't installed (e.g. `mlx_lm.server`) crashed the whole web

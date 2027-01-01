@@ -529,10 +529,19 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  /* A sidebar view is often too narrow for the title and every button. */
+  flex-wrap: wrap;
+  gap: 8px;
   padding: 10px 20px;
   border-bottom: 1px solid var(--border);
   background: var(--bg-elevated);
   flex-shrink: 0;
+  position: relative;
+}
+/* Menus opened from the topbar hang off the whole bar, not off their button:
+   once the buttons wrap, a button can sit at either edge. */
+.topbar .model-picker {
+  position: static;
 }
 
 .brand {
@@ -571,6 +580,7 @@ body {
 .topbar-right {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 12px;
 }
 
