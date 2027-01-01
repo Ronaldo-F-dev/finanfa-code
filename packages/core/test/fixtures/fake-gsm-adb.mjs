@@ -2,7 +2,9 @@
 // Stand-in for adb in gsm-flash.test.ts. Devices: "has-service" answers the
 // iphonesubinfo service call; "getprop-only" blocks that call but exposes the IMEI
 // as a property instead; "bare" exposes neither; "frp-device" exposes FRP-related
-// properties; "gone" is not connected, like adb's own "device not found".
+// properties; "managed-device" has an active Device Owner (dumpsys device_policy);
+// "sim-locked" reports gsm.sim.state as PERSO_LOCKED; "gone" is not connected, like
+// adb's own "device not found".
 const args = process.argv.slice(2);
 const serial = args[1];
 
@@ -33,6 +35,24 @@ if (serial === "gone") {
   } else {
     process.stdout.write("[ro.build.version.sdk]: [28]\n");
   }
+} else if (args.join(" ") === `-s ${serial} shell dumpsys device_policy`) {
+  if (serial === "managed-device") {
+    process.stdout.write(
+      "Current Device Policy Manager state:\n" +
+        "  Enabled Device Admins (User 0, provisioningState: 3):\n" +
+        "    admin=ComponentInfo{com.example.mdm/.DeviceAdminReceiver}\n" +
+        "      uid=10123\n" +
+        "  Device Owner:\n" +
+        "    admin=ComponentInfo{com.example.mdm/.DeviceAdminReceiver}\n" +
+        "    package=com.example.mdm\n",
+    );
+  } else {
+    process.stdout.write("Current Device Policy Manager state:\n  Enabled Device Admins: none\n");
+  }
+} else if (args.join(" ") === `-s ${serial} shell getprop gsm.sim.state`) {
+  if (serial === "sim-locked") process.stdout.write("PERSO_LOCKED\n");
+  else if (serial === "bare") process.stdout.write("\n");
+  else process.stdout.write("READY\n");
 } else {
   process.stderr.write(`fake gsm adb: unexpected arguments ${args.join(" ")}\n`);
   process.exit(1);
