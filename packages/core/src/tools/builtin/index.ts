@@ -97,7 +97,13 @@ import { createWorkflowTools } from "./workflow.js";
 import { createBrowserTools } from "./browser.js";
 import { createSerialTools } from "./serial.js";
 import { createMobileTools } from "./mobile.js";
-import { createGsmFlashTools, createMobileReadImeiTool, createMobileFrpStatusTool } from "./gsm-flash.js";
+import {
+  createGsmFlashTools,
+  createMobileReadImeiTool,
+  createMobileFrpStatusTool,
+  createMobileMdmStatusTool,
+  createMobileSimLockStatusTool,
+} from "./gsm-flash.js";
 import { SerialManager } from "../../serial/manager.js";
 import { createListUsbDevicesTool, createRunAdbCommandTool, createRunIosSshCommandTool } from "./usb-devices.js";
 import { HOOK_VERIFIER_TYPE } from "../../agents/builtin.js";
@@ -235,11 +241,15 @@ export function registerBuiltins(registry: ToolRegistry, opts?: { sandbox?: Sand
     for (const tool of createMobileTools()) registry.register(tool);
     registry.register(createMobileReadImeiTool("adb"));
     registry.register(createMobileFrpStatusTool("adb"));
+    registry.register(createMobileMdmStatusTool("adb"));
+    registry.register(createMobileSimLockStatusTool("adb"));
   }
   if (isCommandAvailable("iproxy")) registry.register(createRunIosSshCommandTool());
-  const [fastbootTool, edlTool] = createGsmFlashTools();
+  const [fastbootTool, edlTool, mtkTool, heimdallTool] = createGsmFlashTools();
   if (isCommandAvailable("fastboot")) registry.register(fastbootTool!);
   if (isCommandAvailable("edl")) registry.register(edlTool!);
+  if (isCommandAvailable("mtk")) registry.register(mtkTool!);
+  if (isCommandAvailable("heimdall")) registry.register(heimdallTool!);
   registry.register(mqttPublishTool);
   registry.register(mqttSubscribeTool);
   registry.register(coapRequestTool);
