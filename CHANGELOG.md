@@ -22,6 +22,9 @@ first tagged release.
 
 ### Added
 
+- GSM repair tools for Android: `run_fastboot` and `run_edl` (reflash a phone's own firmware), `mobile_read_imei`
+  (read-only) and `mobile_frp_status` (read-only). Bypassing Factory Reset Protection and writing an IMEI are
+  deliberately not offered.
 - `team_board`: sub-agents now share a board while they run, to claim tasks (no two on the same one) and pass on
   findings without waiting for their final report.
 - `/reflect [focus]` saves the lessons of the current conversation to memory, each note approved first.
