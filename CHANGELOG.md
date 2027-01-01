@@ -10,6 +10,7 @@ first tagged release.
 
 ### Changed
 
+- `mobile_ui` no longer loses texts that contain double quotes.
 - The web server answers `429` past 1000 requests a minute from one address
   (`FINANFA_RATE_LIMIT_PER_MINUTE` changes it).
 - Microsoft Teams: an inbound message whose `serviceUrl` differs from the one in its token is refused, and
@@ -20,6 +21,8 @@ first tagged release.
 
 ### Added
 
+- The agent can use an Android app: `mobile_start_emulator`, `mobile_tap`, `mobile_swipe`, `mobile_type` and
+  `mobile_key`, each approved first.
 - Android devices and emulators: `mobile_devices` lists them, `mobile_screenshot` shows the screen to the model and
   `mobile_ui` reads the visible elements with their coordinates. The last two ask first, per device.
 - A spending limit per session: `/config set maxSessionCostUsd 5` warns at 80 % and stops the agent once the
