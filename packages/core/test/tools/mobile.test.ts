@@ -64,6 +64,7 @@ describe("mobile_ui (real subprocess, fake adb)", () => {
       'TextView "Sign & \\"go\\"\\nnow" id=login at (200,250) [clickable]',
       "TextView at (100,450) [focused, password]",
       'TextView description="Back" at (50,50) [clickable, disabled]',
+      `TextView "Say \\"hi\\" 'now'" at (100,650)`,
     ]);
   });
 

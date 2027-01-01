@@ -34,6 +34,7 @@ if (args.join(" ") === "devices") {
       node('text="Sign &amp; &quot;go&quot;&#10;now" resource-id="com.app:id/login" clickable="true" bounds="[100,200][300,300]"') +
       node('text="hunter2" password="true" focused="true" bounds="[0,400][200,500]"') +
       node('text="" content-desc="Back" clickable="true" enabled="false" bounds="[0,0][100,100]"') +
+      node(`text='Say "hi" &apos;now&apos;' bounds="[0,600][200,700]"`) +
       node('text="off screen" bounds="[221,2133][717,2097]"') +
       "</node></hierarchy>UI hierchary dumped to: /dev/tty\n",
   );

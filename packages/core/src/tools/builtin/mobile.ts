@@ -185,7 +185,8 @@ function describeNode(attrs: Map<string, string>): string | undefined {
 export function parseUiDump(output: string): string[] | undefined {
   if (!output.includes("<hierarchy")) return undefined;
   return [...output.matchAll(/<node ([^>]*)>/g)].flatMap((node) => {
-    const attrs = new Map([...node[1]!.matchAll(/([\w-]+)="([^"]*)"/g)].map((a) => [a[1]!, a[2]!]));
+    // A value holding double quotes comes between single ones.
+    const attrs = new Map([...node[1]!.matchAll(/([\w-]+)=(?:"([^"]*)"|'([^']*)')/g)].map((a) => [a[1]!, a[2] ?? a[3]!]));
     return describeNode(attrs) ?? [];
   });
 }
