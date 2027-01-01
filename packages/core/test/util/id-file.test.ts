@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { AgentSession, sessionDir } from "../../src/core/session.js";
+import { loadWorkflowState } from "../../src/core/workflow.js";
 import { jsonFileIn, UnsafeIdError } from "../../src/util/id-file.js";
 
 describe("jsonFileIn", () => {
@@ -41,5 +42,9 @@ describe("ids that try to leave the sessions directory", () => {
     await expect(AgentSession.resume(cwd, traversal, "sys")).rejects.toThrow(UnsafeIdError);
     expect(await AgentSession.ownerOf(cwd, traversal)).toBeUndefined();
     expect((await stat(victim)).isFile()).toBe(true);
+  });
+
+  it("can't load a workflow from outside it", async () => {
+    expect(await loadWorkflowState(cwd, path.join("..", traversal))).toBeUndefined();
   });
 });

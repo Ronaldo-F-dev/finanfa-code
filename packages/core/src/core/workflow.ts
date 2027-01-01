@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { sessionDir } from "./session.js";
+import { jsonFileIn } from "../util/id-file.js";
 
 // Durable, checkpointed multi-step execution — the real gap this project
 // had relative to LangGraph's checkpointing/resume: `task` (task.ts)
@@ -51,7 +52,7 @@ function workflowsDir(cwd: string): string {
 }
 
 export function workflowFilePath(cwd: string, id: string): string {
-  return path.join(workflowsDir(cwd), `${id}.json`);
+  return jsonFileIn(workflowsDir(cwd), id);
 }
 
 export function newWorkflowState(cwd: string, steps: WorkflowStepDefinition[]): WorkflowState {
