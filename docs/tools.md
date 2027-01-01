@@ -283,6 +283,26 @@ message or buy something.
 `mobile_screenshot` and `mobile_ui` send whatever is on the screen to your model's provider, which on a real phone can include
 private messages or codes.
 
+## GSM repair (Android)
+
+For reflashing a phone's own firmware and reading its own identifiers — never a lock-bypass tool. Bypassing
+Factory Reset Protection and writing a new IMEI are deliberately not here: both target a device that may not be
+the caller's, and in practice are how a stolen phone is made resellable far more often than a documented-ownership
+repair step.
+
+- `run_fastboot` — Android's own official bootloader tool (part of the same platform-tools package as `adb`):
+  flash a partition, read device info, reboot in and out of the bootloader. Registered when `fastboot` is on the
+  `PATH`. `riskLevel: dangerous`, scoped per subcommand.
+- `run_edl` — [bkerler/edl](https://github.com/bkerler/edl), the standard open-source tool for Qualcomm EDL/
+  Firehose mode: back up or reflash a bricked phone's partitions. Registered when `edl` is on the `PATH`.
+  `riskLevel: dangerous`, scoped per subcommand.
+- `mobile_read_imei` — reads a connected device's existing IMEI over `adb`, nothing more; not every device
+  exposes it this way. `riskLevel: ask` (an IMEI identifies one real device for its lifetime, more sensitive than
+  the serial `mobile_devices` shows).
+- `mobile_frp_status` — best-effort read of whether FRP looks locked, from whichever fields a device's bootloader
+  happens to expose; no OEM field is standard, so it says when a device exposes none of them. `riskLevel: safe`,
+  read-only, never attempts a bypass.
+
 ## USB / phone devices
 
 `list_usb_devices` — enumerates USB devices connected to this machine,
