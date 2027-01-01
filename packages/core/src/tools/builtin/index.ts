@@ -97,6 +97,7 @@ import { createWorkflowTools } from "./workflow.js";
 import { createBrowserTools } from "./browser.js";
 import { createSerialTools } from "./serial.js";
 import { createMobileTools } from "./mobile.js";
+import { createGsmFlashTools, createMobileReadImeiTool, createMobileFrpStatusTool } from "./gsm-flash.js";
 import { SerialManager } from "../../serial/manager.js";
 import { createListUsbDevicesTool, createRunAdbCommandTool, createRunIosSshCommandTool } from "./usb-devices.js";
 import { HOOK_VERIFIER_TYPE } from "../../agents/builtin.js";
@@ -232,8 +233,13 @@ export function registerBuiltins(registry: ToolRegistry, opts?: { sandbox?: Sand
   if (isCommandAvailable("adb")) {
     registry.register(createRunAdbCommandTool());
     for (const tool of createMobileTools()) registry.register(tool);
+    registry.register(createMobileReadImeiTool("adb"));
+    registry.register(createMobileFrpStatusTool("adb"));
   }
   if (isCommandAvailable("iproxy")) registry.register(createRunIosSshCommandTool());
+  const [fastbootTool, edlTool] = createGsmFlashTools();
+  if (isCommandAvailable("fastboot")) registry.register(fastbootTool!);
+  if (isCommandAvailable("edl")) registry.register(edlTool!);
   registry.register(mqttPublishTool);
   registry.register(mqttSubscribeTool);
   registry.register(coapRequestTool);
