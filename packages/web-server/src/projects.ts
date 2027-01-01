@@ -100,6 +100,13 @@ export function resolveProjectDir(id: string, defaultCwd: string): string {
   return path.join(PROJECTS_ROOT, id);
 }
 
+/** Like resolveProjectDir, but the path is built from the server's own project list, never from the requested id. */
+export async function findListedProjectDir(id: string | undefined, defaultCwd: string): Promise<string | undefined> {
+  if (!id || id === DEFAULT_PROJECT_ID) return defaultCwd;
+  const known = (await loadIndex()).find((project) => project.id === id);
+  return known && path.join(PROJECTS_ROOT, known.id);
+}
+
 export async function projectExists(id: string): Promise<boolean> {
   if (id === DEFAULT_PROJECT_ID) return true;
   if (!isValidProjectId(id)) return false;

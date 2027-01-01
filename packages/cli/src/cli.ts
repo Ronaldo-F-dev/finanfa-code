@@ -73,10 +73,10 @@ export function countConfiguredHooks(hooksConfig: HooksConfig): number {
   return events.reduce((total, matchers) => total + (matchers ?? []).reduce((n, m) => n + m.hooks.length, 0), 0);
 }
 
-function createUi(mode: "ink" | "readline"): UIAdapter {
+function createUi(mode: "ink" | "readline", cwd: string): UIAdapter {
   // Ink needs an interactive TTY to manage raw input/output; fall back to the
   // readline adapter automatically when stdin isn't one (e.g. CI, pipes).
-  if (mode === "ink" && process.stdin.isTTY) return createInkAdapter();
+  if (mode === "ink" && process.stdin.isTTY) return createInkAdapter(cwd);
   return createReadlineAdapter();
 }
 
@@ -235,7 +235,7 @@ export async function main(argv: string[]): Promise<void> {
   // input on a pipe. createUi already falls back for a non-TTY stdin, but
   // --prompt forces it regardless of opts.ui, since there's no REPL to
   // render either way.
-  const ui = opts.prompt ? createReadlineAdapter() : createUi(opts.ui);
+  const ui = opts.prompt ? createReadlineAdapter() : createUi(opts.ui, cwd);
   if (!opts.prompt) ui.writeBanner(PACKAGE_VERSION);
 
   const config = await loadConfig(cwd);

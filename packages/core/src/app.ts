@@ -226,7 +226,9 @@ export const DEV_TOOLS_PROMPT =
   "Use text_to_speech to turn text into a spoken MP3, same free backend, no configuration needed. Its voice " +
   "coverage is narrower than translate_text's language coverage, though, Fon and Yoruba translate fine but " +
   "currently have no TTS voice, which only surfaces as a failure when you actually call it (there's no way to " +
-  "know in advance); say so plainly rather than retrying repeatedly when that happens.";
+  "know in advance); say so plainly rather than retrying repeatedly when that happens. " +
+  "In a user message, \"@path\" is a mention of a project file: the path is what follows the \"@\", and only the " +
+  "path was sent, so read the file when its content matters.";
 
 export const BASE_SYSTEM_PROMPT =
   SECURITY_INSTRUCTION + CORE_BEHAVIOR_PROMPT + PATH_GUIDANCE_PROMPT + PROCESS_GUIDANCE_PROMPT + DOCUMENT_TOOLS_PROMPT + DEV_TOOLS_PROMPT + STYLE_PROMPT;

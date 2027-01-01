@@ -13,7 +13,8 @@
     "esbuild": "^0.28.2",
     "marked": "^18.0.14",
     "react": "^19.2.8",
-    "react-dom": "^19.2.8"
+    "react-dom": "^19.2.8",
+    "undici": "^8.14.1"
   },
   "devDependencies": {
     "@types/react": "^19.2.18",
@@ -21,6 +22,6 @@
     "@types/vscode-webview": "^1.57.5",
     "@vitejs/plugin-react": "^6.1.1",
     "typescript": "^7.0.2",
-    "vite": "^8.3.2"
+    "vite": "^8.4.6"
   }
 }

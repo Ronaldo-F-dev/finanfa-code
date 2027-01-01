@@ -51,6 +51,10 @@ export function createChatMessageHandler(
     // The webview outlives a session switch: without this, the plan mode toggle
     // keeps the previous conversation's state.
     postStatus();
+    // Replayed like web-server does on WS connect: session.todos is persisted
+    // with the session, so a resumed conversation keeps its board instead of
+    // showing an empty one until the next todo_write call.
+    post({ type: "todos", todos: runner.session.todos.list() });
     // Replaces web-client's fetch("/api/models")/fetch("/api/effort-tiers")
     // — no HTTP API in the extension, so both are pushed once up front
     // instead (see the plan's §1 on model_list being new vocabulary).

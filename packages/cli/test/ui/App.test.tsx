@@ -291,4 +291,68 @@ describe("Ink App", () => {
 
     expect(lastFrame()).toContain("weighing the options");
   });
+
+  it("leaves the cursor at the end after Tab completes a command", async () => {
+    const store = new UiStore();
+    store.setCommands([{ name: "help", description: "" }]);
+    const { lastFrame, stdin } = render(<App store={store} onSubmit={vi.fn()} />);
+    await tick();
+
+    for (const chunk of ["/he", "\t", "x"]) {
+      stdin.write(chunk);
+      await tick();
+    }
+
+    expect(lastFrame()).toContain("/help x");
+  });
+
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
+
+  // Types the text, waits for the file list it opens, then presses the keys.
+  async function typeWithFiles(text: string, ...keys: string[]) {
+    const onSubmit = vi.fn();
+    const listFiles = async () => ["README.md", "src/app.ts", "src/loop.ts"];
+    const ui = render(<App store={new UiStore()} onSubmit={onSubmit} listFiles={listFiles} />);
+    await settle();
+    ui.stdin.write(text);
+    await vi.waitFor(() => expect(ui.lastFrame()).toContain("@src/"));
+    for (const key of keys) {
+      await settle();
+      ui.stdin.write(key);
+    }
+    await settle();
+    return { frame: ui.lastFrame(), onSubmit };
+  }
+
+  it("suggests project files after @", async () => {
+    const { frame } = await typeWithFiles("explain @app");
+
+    expect(frame).toContain("@src/app.ts");
+    expect(frame).not.toContain("@src/loop.ts");
+  });
+
+  it("completes the highlighted file with Enter without sending", async () => {
+    const { frame, onSubmit } = await typeWithFiles("explain @src", "\u001B[B", "\r");
+
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(frame).toContain("explain @src/loop.ts");
+  });
+
+  it("sends on the Enter that follows a completion", async () => {
+    const { onSubmit } = await typeWithFiles("explain @app", "\r", "\r");
+
+    expect(onSubmit).toHaveBeenCalledWith("explain @src/app.ts ");
+  });
+
+  it("completes a file with Tab and keeps typing after it", async () => {
+    const { frame } = await typeWithFiles("@app", "\t", "please");
+
+    expect(frame).toContain("@src/app.ts please");
+  });
+
+  it("closes the file list on Escape, so Enter sends the text as typed", async () => {
+    const { onSubmit } = await typeWithFiles("ping @app", "\u001B", "\r");
+
+    expect(onSubmit).toHaveBeenCalledWith("ping @app");
+  });
 });
