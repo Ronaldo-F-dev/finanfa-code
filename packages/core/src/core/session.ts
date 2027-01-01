@@ -9,6 +9,7 @@ import { EditHistory } from "./edit-history.js";
 import { TodoStore, type TodoItem } from "./todo-store.js";
 import { FileFreshnessTracker } from "./file-freshness.js";
 import { collectEnvSecretValues, redactSecrets } from "./redact.js";
+import { jsonFileIn } from "../util/id-file.js";
 
 export interface SessionFile {
   id: string;
@@ -198,7 +199,7 @@ export class AgentSession {
   }
 
   static async resume(cwd: string, sessionId: string, systemPrompt: string): Promise<AgentSession> {
-    const file = path.join(sessionDir(cwd), `${sessionId}.json`);
+    const file = jsonFileIn(sessionDir(cwd), sessionId);
     const raw = await readFile(file, "utf-8");
     const data = JSON.parse(raw) as SessionFile;
     const session = new AgentSession({
@@ -255,13 +256,13 @@ export class AgentSession {
   }
 
   static async delete(cwd: string, sessionId: string): Promise<void> {
-    await rm(path.join(sessionDir(cwd), `${sessionId}.json`), { force: true });
+    await rm(jsonFileIn(sessionDir(cwd), sessionId), { force: true });
   }
 
   /** A lightweight ownership check — reads just enough to answer "who owns this session?" without the full resume() (systemPrompt, redaction, etc.). Undefined for a nonexistent/unreadable session file, same as a session with no owner recorded. */
   static async ownerOf(cwd: string, sessionId: string): Promise<string | undefined> {
     try {
-      const raw = await readFile(path.join(sessionDir(cwd), `${sessionId}.json`), "utf-8");
+      const raw = await readFile(jsonFileIn(sessionDir(cwd), sessionId), "utf-8");
       return (JSON.parse(raw) as SessionFile).ownerUser;
     } catch {
       return undefined;
@@ -315,7 +316,7 @@ export class AgentSession {
     try {
       const dir = sessionDir(this.cwd);
       await mkdir(dir, { recursive: true });
-      const file = path.join(dir, `${this.id}.json`);
+      const file = jsonFileIn(dir, this.id);
       const tmp = `${file}.tmp`;
       const data: SessionFile = {
         id: this.id,
