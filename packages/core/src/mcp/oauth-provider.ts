@@ -159,11 +159,12 @@ export class FileOAuthClientProvider implements OAuthClientProvider {
         const code = url.searchParams.get("code");
         const error = url.searchParams.get("error");
 
-        res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+        // Plain text: `error` comes from the URL, and any page can send the browser here.
+        res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8" });
         res.end(
           error
-            ? `<p>Authorization failed: ${error}. You can close this tab and return to the terminal.</p>`
-            : `<p>finanfa-code is now authorized. You can close this tab and return to the terminal.</p>`,
+            ? `Authorization failed: ${error}. You can close this tab and return to the terminal.`
+            : "finanfa-code is now authorized. You can close this tab and return to the terminal.",
         );
 
         clearTimeout(timer);
