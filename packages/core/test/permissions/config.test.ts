@@ -97,4 +97,19 @@ describe("permissions/config", () => {
       errorSpy.mockRestore();
     }
   });
+
+  it("warns about a value that is not a decision, naming the file", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      await mkdir(path.join(projectDir, ".finanfa-code"), { recursive: true });
+      const settings = { defaultForRiskLevel: { ask: "prompt", dangerous: "prompt" }, rules: [{ tool: "bash", decision: "allow" }] };
+      await writeFile(path.join(projectDir, ".finanfa-code", "settings.json"), JSON.stringify(settings));
+
+      await loadPermissionConfig(projectDir);
+      expect(errorSpy).toHaveBeenCalledTimes(1);
+      expect(errorSpy.mock.calls[0][0]).toMatch(/settings\.json.*"prompt"/);
+    } finally {
+      errorSpy.mockRestore();
+    }
+  });
 });
