@@ -97,6 +97,9 @@ reachable only from the machine it runs on unless told otherwise.
   `localhost`, `127.0.0.1` or `::1` (or a host from `FINANFA_ALLOWED_ORIGINS`, or the active
   tunnel's), else it gets `403`. Behind a reverse proxy on the same machine that forwards
   your public `Host`, add your origin to `FINANFA_ALLOWED_ORIGINS`.
+- **Request rate**: every route shares a budget of 1000 requests a minute per client address, then
+  answers `429`. Behind a tunnel or reverse proxy all clients share one address:
+  `FINANFA_RATE_LIMIT_PER_MINUTE` changes the budget.
 - **`/api/workspace-file`** only serves files inside the project directory, with symlinks
   resolved, never `.env*`, `.git`, `.ssh`, `.finanfa-code` and similar credential locations.
 - **Project ids** (`?project=`, `/api/projects/:id/...`) are `default` or a UUID; anything

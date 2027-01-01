@@ -75,6 +75,12 @@ describe("verifyTeamsToken (real RSA keypair, real signed JWTs, real local HTTP 
     expect(result).toEqual({ ok: true });
   });
 
+  it.each(["serviceurl", "serviceUrl"])("returns the token's %s claim", async (claim) => {
+    const token = signJwt(privateKey, validPayload({ [claim]: "https://smba.trafficmanager.net/teams/" }));
+    const result = await verifyTeamsToken(token, APP_ID, openIdConfigUrl);
+    expect(result).toEqual({ ok: true, serviceUrl: "https://smba.trafficmanager.net/teams/" });
+  });
+
   it("caches the JWKS — a second verification doesn't refetch it", async () => {
     await verifyTeamsToken(signJwt(privateKey, validPayload()), APP_ID, openIdConfigUrl);
     expect(jwksRequestCount).toBe(1);

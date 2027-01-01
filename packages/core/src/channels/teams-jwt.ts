@@ -17,9 +17,9 @@ import { createPublicKey, verify as cryptoVerify, webcrypto } from "node:crypto"
 // Deliberately scoped to what Bot Framework's own SDK validates at its
 // core (issuer, audience = this bot's own app id, signature, exp/nbf) —
 // not every edge case its full connector auth covers (the Bot Framework
-// Emulator's own dev-time flow, government-cloud endpoints, the
-// serviceUrl-embedded-in-token check some channels add). A real,
-// disclosed scope boundary, not a silent gap.
+// Emulator's own dev-time flow, government-cloud endpoints). A real,
+// disclosed scope boundary, not a silent gap. The token's serviceUrl
+// claim is returned for the caller to compare with the activity's.
 const DEFAULT_OPENID_CONFIG_URL = "https://login.botframework.com/v1/.well-known/openidconfiguration";
 const EXPECTED_ISSUER = "https://api.botframework.com";
 const JWKS_CACHE_TTL_MS = 24 * 60 * 60 * 1000; // keys rotate rarely; a legitimate rotation is handled by the force-refresh-on-unknown-kid path below, not by a short TTL
@@ -73,7 +73,7 @@ function base64UrlDecode(segment: string): Buffer {
 
 interface DecodedJwt {
   header: { kid?: string; alg?: string };
-  payload: { iss?: string; aud?: string; exp?: number; nbf?: number };
+  payload: { iss?: string; aud?: string; exp?: number; nbf?: number; serviceurl?: unknown; serviceUrl?: unknown };
   signingInput: string;
   signature: Buffer;
 }
@@ -91,7 +91,21 @@ function decodeJwt(token: string): DecodedJwt | undefined {
   }
 }
 
-export type VerifyTeamsTokenResult = { ok: true } | { ok: false; error: string };
+export type VerifyTeamsTokenResult = { ok: true; serviceUrl?: string } | { ok: false; error: string };
+
+/** The claims of a token whose signature has already been verified. */
+function checkClaims(payload: DecodedJwt["payload"], expectedAppId: string): VerifyTeamsTokenResult {
+  if (payload.iss !== EXPECTED_ISSUER) return { ok: false, error: `Unexpected token issuer "${payload.iss}".` };
+  if (payload.aud !== expectedAppId) return { ok: false, error: "Token audience doesn't match this bot's own Microsoft App ID." };
+
+  const nowSeconds = Date.now() / 1000;
+  if (typeof payload.exp === "number" && nowSeconds > payload.exp + CLOCK_SKEW_SECONDS) return { ok: false, error: "Bot Framework token has expired." };
+  if (typeof payload.nbf === "number" && nowSeconds < payload.nbf - CLOCK_SKEW_SECONDS) return { ok: false, error: "Bot Framework token is not yet valid." };
+
+  // Microsoft's documentation spells this claim "serviceUrl", its SDK "serviceurl".
+  const serviceUrl = payload.serviceurl ?? payload.serviceUrl;
+  return typeof serviceUrl === "string" ? { ok: true, serviceUrl } : { ok: true };
+}
 
 /**
  * Verifies a real inbound Bot Framework JWT: RS256 signature against
@@ -129,12 +143,5 @@ export async function verifyTeamsToken(token: string, expectedAppId: string, ope
   const validSignature = cryptoVerify("RSA-SHA256", Buffer.from(decoded.signingInput), publicKey, decoded.signature);
   if (!validSignature) return { ok: false, error: "Bot Framework token signature is invalid." };
 
-  if (decoded.payload.iss !== EXPECTED_ISSUER) return { ok: false, error: `Unexpected token issuer "${decoded.payload.iss}".` };
-  if (decoded.payload.aud !== expectedAppId) return { ok: false, error: "Token audience doesn't match this bot's own Microsoft App ID." };
-
-  const nowSeconds = Date.now() / 1000;
-  if (typeof decoded.payload.exp === "number" && nowSeconds > decoded.payload.exp + CLOCK_SKEW_SECONDS) return { ok: false, error: "Bot Framework token has expired." };
-  if (typeof decoded.payload.nbf === "number" && nowSeconds < decoded.payload.nbf - CLOCK_SKEW_SECONDS) return { ok: false, error: "Bot Framework token is not yet valid." };
-
-  return { ok: true };
+  return checkClaims(decoded.payload, expectedAppId);
 }

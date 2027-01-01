@@ -93,6 +93,7 @@ import { parseWebUsers, authenticateBearerToken, authenticateWebSocketRequest } 
 import { SessionTokenStore, defaultSessionStorePath } from "./session-token-store.js";
 import { loadUserStore, createUser, verifyUserPassword } from "./user-store.js";
 import { LoginRateLimiter } from "./login-rate-limiter.js";
+import { createRequestLimiter } from "./rate-limit.js";
 import { oidcConfigFromEnv, discoverOidcEndpoints, buildAuthorizationUrl, exchangeCodeForToken, fetchOidcUserInfo, OidcStateStore } from "./oidc.js";
 
 // The workspace the "default" project points at — the same "cwd" concept as
@@ -154,6 +155,8 @@ app.use((req, res, next) => {
   }
   res.status(403).json({ error: "Unexpected Host header. Add this server's public origin to FINANFA_ALLOWED_ORIGINS." });
 });
+// Before the body parser, so a rejected request is never read.
+app.use(createRequestLimiter());
 app.use(
   express.json({
     limit: "25mb", // images arrive as base64 JSON — comfortably over a typical photo's encoded size

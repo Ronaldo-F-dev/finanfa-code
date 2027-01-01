@@ -29,9 +29,9 @@ function signJwt(privateKey: KeyObject, payload: Record<string, unknown>): strin
   return `${signingInput}.${base64Url(signature)}`;
 }
 
-function validBotFrameworkToken(privateKey: KeyObject): string {
+function validBotFrameworkToken(privateKey: KeyObject, serviceUrl?: string): string {
   const now = Math.floor(Date.now() / 1000);
-  return signJwt(privateKey, { iss: "https://api.botframework.com", aud: APP_ID, exp: now + 3600, nbf: now - 60 });
+  return signJwt(privateKey, { iss: "https://api.botframework.com", aud: APP_ID, exp: now + 3600, nbf: now - 60, ...(serviceUrl ? { serviceurl: serviceUrl } : {}) });
 }
 
 function waitFor(check: () => boolean, timeoutMs = 10_000): Promise<void> {
@@ -160,7 +160,7 @@ describe("web-server Teams inbound channel (real subprocess, real fake LLM + rea
       const { status } = await postTeamsActivity(
         port,
         { type: "message", id: "activity-1", serviceUrl: msBaseUrl, conversation: { id: "conv-1" }, text: "hi there" },
-        validBotFrameworkToken(privateKey),
+        validBotFrameworkToken(privateKey, msBaseUrl),
       );
       expect(status).toBe(200);
 
@@ -172,6 +172,21 @@ describe("web-server Teams inbound channel (real subprocess, real fake LLM + rea
     30_000,
   );
 
+  it.each([
+    ["names another serviceUrl", "https://smba.trafficmanager.net/teams/"],
+    ["names no serviceUrl", undefined],
+  ])("refuses a message whose token %s — nothing is sent", async (_label, signedServiceUrl) => {
+    sentMessages = [];
+    const { status } = await postTeamsActivity(
+      port,
+      { type: "message", id: "activity-forged", serviceUrl: msBaseUrl, conversation: { id: "conv-1" }, text: "hi" },
+      validBotFrameworkToken(privateKey, signedServiceUrl),
+    );
+    expect(status).toBe(403);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(sentMessages).toHaveLength(0);
+  });
+
   it("ignores a redelivery of the same activity id — no second turn, no duplicate reply", async () => {
     sentMessages = [];
     replyText = "second reply that should never be sent";
@@ -179,7 +194,7 @@ describe("web-server Teams inbound channel (real subprocess, real fake LLM + rea
     const { status } = await postTeamsActivity(
       port,
       { type: "message", id: "activity-1", serviceUrl: msBaseUrl, conversation: { id: "conv-1" }, text: "hi there" },
-      validBotFrameworkToken(privateKey),
+      validBotFrameworkToken(privateKey, msBaseUrl),
     );
     expect(status).toBe(200);
 
@@ -192,7 +207,7 @@ describe("web-server Teams inbound channel (real subprocess, real fake LLM + rea
     const { status } = await postTeamsActivity(
       port,
       { type: "conversationUpdate", id: "activity-2", serviceUrl: msBaseUrl, conversation: { id: "conv-1" } },
-      validBotFrameworkToken(privateKey),
+      validBotFrameworkToken(privateKey, msBaseUrl),
     );
     expect(status).toBe(200);
     await new Promise((resolve) => setTimeout(resolve, 300));
