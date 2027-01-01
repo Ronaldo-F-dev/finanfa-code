@@ -558,7 +558,8 @@ async function handleConfig(ctx: CommandContext): Promise<CommandOutcome> {
       return "continue";
     }
     // A typo would otherwise be saved and leave the session without any limit.
-    if (key === "maxSessionCostUsd" && !(Number(value) > 0)) {
+    const dollars = Number(value);
+    if (key === "maxSessionCostUsd" && (!Number.isFinite(dollars) || dollars <= 0)) {
       ctx.ui.writeError("Usage: /config set maxSessionCostUsd <dollars>, e.g. 5 or 0.50");
       return "continue";
     }
