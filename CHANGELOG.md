@@ -16,6 +16,9 @@ first tagged release.
 
 ### Added
 
+- VS Code: the webview has the **Memory & skills** panel the web UI and the app already had — list,
+  create, edit and delete project/global memory notes and skills, written through the same core
+  functions the agent's own memory tools use.
 - `@file` mentions in the terminal and web UIs: type `@` and a few letters, pick a file with the arrows, and Tab or
   Enter inserts its path (Escape closes the list). Files ignored by git are left out. Only the path is sent; the
   agent reads the file when it needs to.
