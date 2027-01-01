@@ -97,6 +97,13 @@ inbound (bot) side of each.
 [configuration.md](configuration.md#agent-types)), `todo_write` (shown
 live in the web UI as a Kanban-style board, not just a text checklist)
 
+`team_board` — what a session and its sub-agents share while they run: list
+tasks, claim one, note a finding, mark it done, read. A claimed task can't be
+claimed by another agent, each call also returns what the others wrote since
+the last one, and what a sub-agent leaves unfinished is freed when it ends. It
+is kept in memory for the session (not saved or shown in the web UI), and is
+left out of the lean local-model tool set.
+
 `delegate_to_claude_code` / `delegate_to_codex` (when the `claude`/`codex`
 CLI is installed) hand a task to a completely separate coding-agent CLI —
 its own model, tools, and context — as a generic argv passthrough.
