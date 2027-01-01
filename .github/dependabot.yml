@@ -8,6 +8,11 @@ updates:
       npm-dependencies:
         patterns:
           - "*"
+        # Majors stay out of the group: one breaking package would hold back
+        # every other update. Dependabot opens them one PR at a time.
+        update-types:
+          - "minor"
+          - "patch"
     ignore:
       # web-tree-sitter 0.27's WASM loader is incompatible with
       # tree-sitter-wasms@0.1.13's prebuilt grammars (repo_map crashes with
