@@ -55,7 +55,8 @@ export function registerWhatsappChannelRoutes(app: Express, cwd: string): void {
       res.status(403).json({ error: "Invalid WhatsApp webhook verification request." });
       return;
     }
-    res.status(200).send(challenge);
+    // Plain text, as Meta expects: send() alone would label this request value HTML.
+    res.status(200).type("text/plain").send(challenge);
   });
 
   app.post("/api/channels/whatsapp/webhook", (req: RequestWithRawBody, res) => {

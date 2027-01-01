@@ -130,6 +130,7 @@ describe("web-server WhatsApp inbound channel (real subprocess, real HMAC-signed
     const url = `http://127.0.0.1:${port}/api/channels/whatsapp/webhook?hub.mode=subscribe&hub.verify_token=${VERIFY_TOKEN}&hub.challenge=12345`;
     const res = await fetch(url);
     expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toMatch(/^text\/plain/);
     expect(await res.text()).toBe("12345");
   });
 
