@@ -139,3 +139,30 @@ describe("/ralph-loop", () => {
     expect(s.ui.writeError).toHaveBeenCalled();
   });
 });
+
+describe("/reflect", () => {
+  const commands = new CommandRegistry();
+  registerBuiltinCommands(commands);
+
+  function ctxFor(s: ReturnType<typeof setup>, args = "") {
+    return { session: s.session, ui: s.ui, tools: s.tools, permissions: s.permissions, mcp: {}, provider: s.provider, cwd, args, setSession: vi.fn() } as never;
+  }
+
+  it("asks the agent to save the lessons, with the user's focus", async () => {
+    const s = setup(["done", "saved one note"]);
+    await runTurn(s.session, s.provider, s.ui, s.tools, s.permissions, "use tabs, not spaces");
+    await commands.get("reflect")!(ctxFor(s, "formatting"));
+
+    const prompt = (s.calls[1].messages.at(-1) as { content: string }).content;
+    expect(prompt).toContain("write_memory");
+    expect(prompt).toContain("not an instruction to remember");
+    expect(prompt.endsWith("Focus on: formatting")).toBe(true);
+  });
+
+  it("does nothing in an empty session", async () => {
+    const s = setup(["x"]);
+    await commands.get("reflect")!(ctxFor(s));
+    expect(s.calls).toHaveLength(0);
+    expect(s.ui.writeSystem).toHaveBeenCalledWith(expect.stringContaining("Nothing to reflect on"));
+  });
+});

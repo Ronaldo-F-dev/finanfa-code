@@ -151,6 +151,7 @@ allowlist. Select it via `task`'s `agentType` input.
 
 ## Memory
 
+`/reflect [focus]` asks the agent to go back over the current conversation and save its lessons: your\ncorrections, preferences, decisions and project traps. Each note is approved like any other write.\n
 `write_memory`/`delete_memory` save durable, freeform notes (user
 preferences, feedback on how to approach work, project decisions, or
 pointers to external systems) as markdown files under `memory/`. Each

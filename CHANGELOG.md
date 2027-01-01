@@ -22,6 +22,7 @@ first tagged release.
 
 ### Added
 
+- `/reflect [focus]` saves the lessons of the current conversation to memory, each note approved first.
 - The agent can check an Android app end to end: `mobile_install`, `mobile_launch` and `mobile_logs` (crashes
   included), each approved first.
 - The agent can use an Android app: `mobile_start_emulator`, `mobile_tap`, `mobile_swipe`, `mobile_type` and
