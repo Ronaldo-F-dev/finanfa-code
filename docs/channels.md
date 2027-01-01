@@ -138,6 +138,12 @@ enable the Teams channel. Message the bot directly, or @-mention it in a
 channel it's been added to — each conversation maps to its own
 persistent session.
 
+A reply carries the bot's access token, so it only goes to an address Microsoft vouches for:
+
+- an inbound message is refused (`403`) unless its `serviceUrl` is the one signed into its token;
+- `send_teams_message` only sends to Bot Framework hosts. For the Bot Framework Emulator or another
+  cloud, list the extra hosts in `MICROSOFT_SERVICE_URL_HOSTS` (comma-separated, e.g. `localhost:3978`).
+
 ## Discord
 
 Discord's webhook model only delivers interactions (slash commands), not

@@ -10,6 +10,10 @@ first tagged release.
 
 ### Changed
 
+- The web server answers `429` past 1000 requests a minute from one address
+  (`FINANFA_RATE_LIMIT_PER_MINUTE` changes it).
+- Microsoft Teams: an inbound message whose `serviceUrl` differs from the one in its token is refused, and
+  `send_teams_message` only sends to Bot Framework hosts (`MICROSOFT_SERVICE_URL_HOSTS` adds others).
 - The "install scripts not yet covered by allowScripts" warning npm 11.19 prints on every `npm install` is
   gone: `package.json` now records `allowScripts` — all six packages that have install scripts are denied,
   since the build, tests, desktop app, serial ports and local embeddings all work without running them.
