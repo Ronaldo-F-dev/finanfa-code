@@ -26,6 +26,11 @@ async function handleTeamsMessage(cwd: string, sessionId: string, serviceUrl: st
   }
 }
 
+function sameServiceUrl(signed: string | undefined, received: string): boolean {
+  const trim = (url: string) => (url.endsWith("/") ? url.slice(0, -1) : url);
+  return signed !== undefined && trim(signed) === trim(received);
+}
+
 /**
  * Wires up POST /api/channels/teams/webhook — the Bot Framework Connector
  * API's own webhook shape Teams (via Azure Bot Service) posts real
@@ -58,13 +63,20 @@ export function registerTeamsChannelRoutes(app: Express, cwd: string): void {
           return;
         }
 
+        const parsed = parseTeamsActivity(req.body);
+        // The reply, and the bot's access token with it, goes to the activity's
+        // serviceUrl: only accept the one Microsoft signed into this token.
+        if (parsed.kind === "message" && !sameServiceUrl(verified.serviceUrl, parsed.event.serviceUrl)) {
+          res.status(403).json({ error: "The activity's serviceUrl doesn't match the token's." });
+          return;
+        }
+
         // Bot Framework just needs a fast 200 to consider the activity
         // delivered — ack immediately, then handle a real message
         // asynchronously (a full agent turn can take far longer than its
         // own delivery timeout).
         res.status(200).json({});
 
-        const parsed = parseTeamsActivity(req.body);
         if (parsed.kind === "ignored") return;
         if (!dedup.markSeen(parsed.event.activityId)) return; // a redelivery of an activity already handled
 

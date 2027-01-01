@@ -17,9 +17,9 @@ import { createPublicKey, verify as cryptoVerify, webcrypto } from "node:crypto"
 // Deliberately scoped to what Bot Framework's own SDK validates at its
 // core (issuer, audience = this bot's own app id, signature, exp/nbf) —
 // not every edge case its full connector auth covers (the Bot Framework
-// Emulator's own dev-time flow, government-cloud endpoints, the
-// serviceUrl-embedded-in-token check some channels add). A real,
-// disclosed scope boundary, not a silent gap.
+// Emulator's own dev-time flow, government-cloud endpoints). A real,
+// disclosed scope boundary, not a silent gap. The token's serviceUrl
+// claim is returned for the caller to compare with the activity's.
 const DEFAULT_OPENID_CONFIG_URL = "https://login.botframework.com/v1/.well-known/openidconfiguration";
 const EXPECTED_ISSUER = "https://api.botframework.com";
 const JWKS_CACHE_TTL_MS = 24 * 60 * 60 * 1000; // keys rotate rarely; a legitimate rotation is handled by the force-refresh-on-unknown-kid path below, not by a short TTL
@@ -73,7 +73,7 @@ function base64UrlDecode(segment: string): Buffer {
 
 interface DecodedJwt {
   header: { kid?: string; alg?: string };
-  payload: { iss?: string; aud?: string; exp?: number; nbf?: number };
+  payload: { iss?: string; aud?: string; exp?: number; nbf?: number; serviceurl?: unknown; serviceUrl?: unknown };
   signingInput: string;
   signature: Buffer;
 }
@@ -91,7 +91,7 @@ function decodeJwt(token: string): DecodedJwt | undefined {
   }
 }
 
-export type VerifyTeamsTokenResult = { ok: true } | { ok: false; error: string };
+export type VerifyTeamsTokenResult = { ok: true; serviceUrl?: string } | { ok: false; error: string };
 
 /**
  * Verifies a real inbound Bot Framework JWT: RS256 signature against
@@ -136,5 +136,7 @@ export async function verifyTeamsToken(token: string, expectedAppId: string, ope
   if (typeof decoded.payload.exp === "number" && nowSeconds > decoded.payload.exp + CLOCK_SKEW_SECONDS) return { ok: false, error: "Bot Framework token has expired." };
   if (typeof decoded.payload.nbf === "number" && nowSeconds < decoded.payload.nbf - CLOCK_SKEW_SECONDS) return { ok: false, error: "Bot Framework token is not yet valid." };
 
-  return { ok: true };
+  // Microsoft's documentation spells this claim "serviceUrl", its SDK "serviceurl".
+  const serviceUrl = decoded.payload.serviceurl ?? decoded.payload.serviceUrl;
+  return typeof serviceUrl === "string" ? { ok: true, serviceUrl } : { ok: true };
 }
