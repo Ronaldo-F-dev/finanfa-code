@@ -22,6 +22,9 @@ first tagged release.
 
 ### Added
 
+- `run_liter8`: a real, tethered iOS 27 jailbreak for iPhone 11, wrapping Xplo8E/Liter8. Unlike the GSM repair
+  tools above, this is a genuine bypass of Apple's code-signing enforcement, not a vendor-sanctioned mode —
+  discussed with the user, who confirmed it for their repair-shop, customer-consented use.
 - GSM repair tools for Android: `run_fastboot` and `run_edl` (reflash a phone's own firmware), `mobile_read_imei`
   (read-only) and `mobile_frp_status` (read-only). Bypassing Factory Reset Protection and writing an IMEI are
   deliberately not offered.
