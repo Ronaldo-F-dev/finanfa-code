@@ -201,6 +201,8 @@ first tagged release.
 
 ### Security
 
+- A session id containing `../` reached any `.json` file the server could access: `DELETE /api/sessions/:id`
+  deleted it, and resuming read it. Ids with a path separator are now refused, for sessions and workflows.
 - `/api/workspace-file` served any file under the server's home directory (Express's dotfile rule
   only incidentally protected `~/.ssh` and `~/.finanfa-code`); it is now confined to the project,
   with symlinks resolved and credential locations refused.
