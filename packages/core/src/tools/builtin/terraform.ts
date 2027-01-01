@@ -26,6 +26,9 @@ interface TerraformDirInput {
   timeout_ms?: number;
 }
 
+/** The extra flags as they follow the subcommand in a call's description. */
+const extraArgs = (args?: string[]) => (args?.length ? ` ${args.join(" ")}` : "");
+
 export function createTerraformTools(options: TerraformToolOptions = {}): ToolDefinition[] {
   const binary = options.terraformBinary ?? "terraform";
 
@@ -46,7 +49,7 @@ export function createTerraformTools(options: TerraformToolOptions = {}): ToolDe
       },
       required: ["directory"],
     },
-    describeCall: (input) => `terraform init${input.args?.length ? ` ${input.args.join(" ")}` : ""} (in ${input.directory})`,
+    describeCall: (input) => `terraform init${extraArgs(input.args)} (in ${input.directory})`,
     async handler(input, ctx) {
       return runSubprocess(binary, {
         cwd: input.directory,
@@ -74,7 +77,7 @@ export function createTerraformTools(options: TerraformToolOptions = {}): ToolDe
       },
       required: ["directory"],
     },
-    describeCall: (input) => `terraform plan${input.args?.length ? ` ${input.args.join(" ")}` : ""} (in ${input.directory})`,
+    describeCall: (input) => `terraform plan${extraArgs(input.args)} (in ${input.directory})`,
     async handler(input, ctx) {
       return runSubprocess(binary, {
         cwd: input.directory,
@@ -106,7 +109,7 @@ export function createTerraformTools(options: TerraformToolOptions = {}): ToolDe
       required: ["directory"],
     },
     describeCall: (input) =>
-      `terraform apply -auto-approve${input.args?.length ? ` ${input.args.join(" ")}` : ""} (in ${input.directory}), ` +
+      `terraform apply -auto-approve${extraArgs(input.args)} (in ${input.directory}), ` +
       "applies real infra changes without terraform's own interactive confirmation",
     async handler(input, ctx) {
       return runSubprocess(binary, {
@@ -141,7 +144,7 @@ export function createTerraformTools(options: TerraformToolOptions = {}): ToolDe
       required: ["directory"],
     },
     describeCall: (input) =>
-      `terraform destroy -auto-approve${input.args?.length ? ` ${input.args.join(" ")}` : ""} (in ${input.directory}), ` +
+      `terraform destroy -auto-approve${extraArgs(input.args)} (in ${input.directory}), ` +
       "DESTROYS real infrastructure without terraform's own interactive confirmation",
     async handler(input, ctx) {
       return runSubprocess(binary, {
