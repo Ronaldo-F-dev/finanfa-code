@@ -125,6 +125,23 @@ describe("FileOAuthClientProvider", () => {
   // every connector shares the same fixed callback port, so the second
   // flow's local server failed to bind, and the redirect back landed on
   // "This site can't be reached" with nothing there to explain why.
+  it("shows the error param as plain text, never as markup", async () => {
+    const port = 51794;
+    const provider = new FileOAuthClientProvider("github", port);
+    const assertion = expect(provider.waitForCallback()).rejects.toThrow(/script/);
+
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    const contentType = await new Promise<string | undefined>((resolve, reject) => {
+      http.get(`http://127.0.0.1:${port}/callback?error=${encodeURIComponent("<script>alert(1)</script>")}`, (res) => {
+        res.resume();
+        res.on("end", () => resolve(res.headers["content-type"]));
+      }).on("error", reject);
+    });
+
+    expect(contentType).toBe("text/plain; charset=utf-8");
+    await assertion;
+  });
+
   it("redirectToAuthorization refuses to open a second browser tab while one flow is already in progress", async () => {
     const port = 51796;
     const first = new FileOAuthClientProvider("supabase", port);
