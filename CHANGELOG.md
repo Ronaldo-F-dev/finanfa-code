@@ -20,6 +20,8 @@ first tagged release.
 
 ### Added
 
+- Android devices and emulators: `mobile_devices` lists them, `mobile_screenshot` shows the screen to the model and
+  `mobile_ui` reads the visible elements with their coordinates. The last two ask first, per device.
 - A spending limit per session: `/config set maxSessionCostUsd 5` warns at 80 % and stops the agent once the
   session has spent that much, sub-agents included. It only covers models with a known price. Cost is now added up
   call by call and saved with the session, so switching model no longer re-prices earlier turns.
