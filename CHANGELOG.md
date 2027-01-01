@@ -201,6 +201,8 @@ first tagged release.
 
 ### Security
 
+- The MCP OAuth callback page and the WhatsApp webhook check answered with request values as HTML; both are
+  plain text now.
 - A session id containing `../` reached any `.json` file the server could access: `DELETE /api/sessions/:id`
   deleted it, and resuming read it. Ids with a path separator are now refused, for sessions and workflows.
 - `/api/workspace-file` served any file under the server's home directory (Express's dotfile rule
