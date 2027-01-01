@@ -232,11 +232,15 @@ Registered when `adb` is on the `PATH`. They let the agent see the app it is wor
   field, press back/home/enter/tab/delete/recent apps. `mobile_type` takes plain ASCII only: Android's `input`
   command can't type accents or emoji.
 
+- `mobile_install`, `mobile_launch` — install an APK of the project (replacing the previous version) and open it.
+- `mobile_logs` — recent logs, of one app if asked; when that app has stopped, what it logged when it crashed.
+  Apps often log tokens and personal data, which then go to your model's provider.
+
 All of these but `mobile_devices` are `riskLevel: ask`, approved per device. On a real phone a tap can send a
 message or buy something.
 
 `mobile_screenshot` and `mobile_ui` send whatever is on the screen to your model's provider, which on a real phone can include
-private messages or codes. Installing apps and reading their logs aren't covered yet (`run_adb_command` can).
+private messages or codes.
 
 ## USB / phone devices
 
