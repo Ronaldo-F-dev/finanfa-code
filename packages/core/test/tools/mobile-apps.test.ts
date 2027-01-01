@@ -67,7 +67,33 @@ describe("mobile_launch (real subprocess, fake adb)", () => {
   });
 
   it.each(["com.app; reboot", "$(id)", "nodot"])("refuses %o without calling adb", async (name) => {
-    expect((await tool("mobile_launch").handler({ serial, package: name }, ctx)).isError).toBe(true);
+    for (const each of ["mobile_launch", "mobile_logs"]) {
+      expect((await tool(each).handler({ serial, package: name }, ctx)).isError).toBe(true);
+    }
     expect(sent()).toEqual([]);
+  });
+});
+
+describe("mobile_logs (real subprocess, fake adb)", () => {
+  it("reads a running app's latest lines, cutting after the level filter", async () => {
+    const result = await tool("mobile_logs").handler({ serial, package: "com.app", lines: 2, errors_only: true }, ctx);
+    expect(result.content.split("\n").map((line) => line.split("App: ")[1])).toEqual(["two", "three"]);
+    expect(sent().at(-1)).toEqual(["shell", "logcat", "-d", "--pid=42", "'*:E'"]);
+  });
+
+  it("shows only its own crash when the app is no longer running", async () => {
+    const result = await tool("mobile_logs").handler({ serial, package: "com.crashed" }, ctx);
+    expect(result.content).toContain("isn't running. Its last logged crash:");
+    expect(result.content).toContain("boom");
+    expect(result.content).not.toContain("com.other");
+  });
+
+  it("says when a stopped app has no crash", async () => {
+    const result = await tool("mobile_logs").handler({ serial, package: "com.absent" }, ctx);
+    expect(result.content).toBe("com.absent isn't running, and there is no crash of it in the logs.");
+  });
+
+  it.each(["mobile_install", "mobile_launch", "mobile_logs"])("%s asks first", (name) => {
+    expect(tool(name).riskLevel).toBe("ask");
   });
 });
