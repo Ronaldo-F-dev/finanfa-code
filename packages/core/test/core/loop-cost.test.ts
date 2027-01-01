@@ -8,23 +8,7 @@ import type { LlmProvider, StreamTurnResult } from "../../src/core/types.js";
 import { DEFAULT_PERMISSION_CONFIG } from "../../src/permissions/config.js";
 import { PermissionManager } from "../../src/permissions/manager.js";
 import { ToolRegistry } from "../../src/tools/registry.js";
-import type { UIAdapter } from "../../src/ui/adapter.js";
-
-function makeStubUi(): UIAdapter {
-  return {
-    writeAssistantDelta: vi.fn(),
-    endAssistantMessage: vi.fn(),
-    writeBanner: vi.fn(),
-    writeSystem: vi.fn(),
-    writeError: vi.fn(),
-    setStatus: vi.fn(),
-    getStatus: vi.fn().mockReturnValue(undefined),
-    setCommands: vi.fn(),
-    setBusy: vi.fn(),
-    askUser: vi.fn().mockResolvedValue(""),
-    close: vi.fn(),
-  };
-}
+import { makeStubUi } from "../helpers/stub-ui.js";
 
 /** Every call costs $3 on claude-sonnet-5. */
 function reply(content: string, toolName?: string): StreamTurnResult {
