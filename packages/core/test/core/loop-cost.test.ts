@@ -1,7 +1,6 @@
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { runTurn } from "../../src/core/loop.js";
 import { AgentSession } from "../../src/core/session.js";
 import type { LlmProvider, StreamTurnResult } from "../../src/core/types.js";
@@ -9,6 +8,7 @@ import { DEFAULT_PERMISSION_CONFIG } from "../../src/permissions/config.js";
 import { PermissionManager } from "../../src/permissions/manager.js";
 import { ToolRegistry } from "../../src/tools/registry.js";
 import { makeStubUi } from "../helpers/stub-ui.js";
+import { useTempHome } from "../helpers/temp-home.js";
 
 /** Every call costs $3 on claude-sonnet-5. */
 function reply(content: string, toolName?: string): StreamTurnResult {
@@ -29,22 +29,15 @@ function scripted(...replies: StreamTurnResult[]): LlmProvider & { calls: number
 }
 
 describe("runTurn: cost", () => {
+  const tempHome = useTempHome();
   let cwd: string;
-  let home: string | undefined;
   const ui = makeStubUi();
   const permissions = new PermissionManager({ config: DEFAULT_PERMISSION_CONFIG, ui, yolo: true });
   const newSession = () => new AgentSession({ cwd, model: "claude-sonnet-5", systemPrompt: "sys" });
 
-  beforeEach(async () => {
-    cwd = await mkdtemp(path.join(tmpdir(), "finanfa-loop-cost-"));
-    home = process.env.HOME;
-    process.env.HOME = cwd;
+  beforeEach(() => {
+    cwd = tempHome();
     vi.mocked(ui.writeSystem).mockClear();
-  });
-
-  afterEach(async () => {
-    process.env.HOME = home;
-    await rm(cwd, { recursive: true, force: true });
   });
 
   const setCap = async (dir: string, maxSessionCostUsd: number | string) => {

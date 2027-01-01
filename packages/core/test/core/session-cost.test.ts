@@ -1,22 +1,13 @@
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import path from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { AgentSession } from "../../src/core/session.js";
+import { useTempHome } from "../helpers/temp-home.js";
 
 describe("session cost", () => {
+  const tempHome = useTempHome();
   let cwd: string;
-  let home: string | undefined;
 
-  beforeEach(async () => {
-    cwd = await mkdtemp(path.join(tmpdir(), "finanfa-cost-"));
-    home = process.env.HOME;
-    process.env.HOME = cwd;
-  });
-
-  afterEach(async () => {
-    process.env.HOME = home;
-    await rm(cwd, { recursive: true, force: true });
+  beforeEach(() => {
+    cwd = tempHome();
   });
 
   it("keeps what earlier calls cost when the model changes", () => {
