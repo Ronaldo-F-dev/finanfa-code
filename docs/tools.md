@@ -229,8 +229,8 @@ Registered when `adb` is on the `PATH`. They let the agent see the app it is wor
 - `mobile_ui` — the visible elements as text, with the coordinates of each. `riskLevel: ask`.
 - `mobile_start_emulator` — starts an Android virtual device and waits until it has booted. It stays open.
 - `mobile_tap`, `mobile_swipe`, `mobile_type`, `mobile_key` — tap (or long-press), swipe, type into the focused
-  field, press back/home/enter/tab/delete/recent apps. `mobile_type` takes plain ASCII only: Android's `input`
-  command can't type accents or emoji.
+  field, press back/home/enter/tab/delete/recent apps. `mobile_type` takes ASCII and accented letters (typed with
+  the virtual keyboard's dead keys), but not `œ`, `€`, curly quotes or emoji, which that keyboard lacks.
 
 - `mobile_install`, `mobile_launch` — install an APK of the project (replacing the previous version) and open it.
 - `mobile_logs` — recent logs, of one app if asked; when that app has stopped, what it logged when it crashed.

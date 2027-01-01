@@ -10,6 +10,7 @@ first tagged release.
 
 ### Changed
 
+- `mobile_type` types accented letters (French included) instead of refusing them.
 - `mobile_ui` no longer loses texts that contain double quotes.
 - The web server answers `429` past 1000 requests a minute from one address
   (`FINANFA_RATE_LIMIT_PER_MINUTE` changes it).

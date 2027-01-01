@@ -45,7 +45,32 @@ describe("mobile_type and mobile_key (real subprocess, fake adb)", () => {
     expect(sent()).toEqual([["text", "'100%'"], ["text", "'sure'"]]);
   });
 
-  it.each(["é", "two\nlines", ""])("refuses %o, which input can't type", async (text) => {
+  it("types accents with the keyboard's dead keys", async () => {
+    await mobileTool("mobile_type").handler({ serial, text: "Ça été" }, ctx);
+    const acute = ["keycombination", "KEYCODE_ALT_LEFT", "KEYCODE_E"];
+    expect(sent()).toEqual([
+      ["keycombination", "KEYCODE_ALT_LEFT", "KEYCODE_SHIFT_LEFT", "KEYCODE_C"],
+      ["text", "'a '"],
+      acute,
+      ["text", "'et'"],
+      acute,
+      ["text", "'e'"],
+    ]);
+  });
+
+  it("takes accents written as separate combining marks", async () => {
+    await mobileTool("mobile_type").handler({ serial, text: "e\u0302" }, ctx);
+    expect(sent()).toEqual([["keycombination", "KEYCODE_ALT_LEFT", "KEYCODE_I"], ["text", "'e'"]]);
+  });
+
+  it("names what it can't type, and types nothing", async () => {
+    const result = await mobileTool("mobile_type").handler({ serial, text: "un œuf à 2€ 🙂" }, ctx);
+    expect(result.isError).toBe(true);
+    expect(result.content).toContain('"œ", "€", "🙂"');
+    expect(sent()).toEqual([]);
+  });
+
+  it.each(["two\nlines", ""])("refuses %o", async (text) => {
     const result = await mobileTool("mobile_type").handler({ serial, text }, ctx);
     expect(result.isError).toBe(true);
     expect(sent()).toEqual([]);
