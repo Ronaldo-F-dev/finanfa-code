@@ -19,6 +19,29 @@ export function teamsConfigFromEnv(env: NodeJS.ProcessEnv = process.env): TeamsC
   return appId && appPassword ? { appId, appPassword } : undefined;
 }
 
+// Bot Framework's own hosts, public and US government clouds. Exact names for
+// Teams' "smba" hosts: anyone can register a name under trafficmanager.net.
+const SERVICE_HOSTS = ["smba.trafficmanager.net", "smba.infra.gov.teams.microsoft.us", "smba.infra.dod.teams.microsoft.us"];
+const SERVICE_DOMAINS = [".botframework.com", ".botframework.azure.us"];
+
+/**
+ * Whether the bot's access token may be sent to `serviceUrl`. The model chooses
+ * the tool's input, so an injected instruction could otherwise name any server.
+ * MICROSOFT_SERVICE_URL_HOSTS adds hosts (comma-separated `host[:port]`), for
+ * the Bot Framework Emulator or another cloud.
+ */
+export function isTrustedTeamsServiceUrl(serviceUrl: string, env: NodeJS.ProcessEnv = process.env): boolean {
+  let url: URL;
+  try {
+    url = new URL(serviceUrl);
+  } catch {
+    return false;
+  }
+  const added = (env.MICROSOFT_SERVICE_URL_HOSTS ?? "").split(",").map((host) => host.trim().toLowerCase());
+  if (added.includes(url.host)) return true;
+  return url.protocol === "https:" && (SERVICE_HOSTS.includes(url.host) || SERVICE_DOMAINS.some((domain) => url.host.endsWith(domain)));
+}
+
 interface SendTeamsMessageInput {
   serviceUrl: string;
   conversationId: string;
@@ -101,6 +124,12 @@ export function createSendTeamsMessageTool(config: TeamsConfig | undefined, toke
     async handler(input) {
       if (!config) {
         return { content: "Teams is not configured, set MICROSOFT_APP_ID and MICROSOFT_APP_PASSWORD as environment variables to enable send_teams_message.", isError: true };
+      }
+      if (!isTrustedTeamsServiceUrl(input.serviceUrl)) {
+        return {
+          content: `Refused: ${input.serviceUrl} isn't a Bot Framework address, so the bot's token wasn't sent there. Add its host to MICROSOFT_SERVICE_URL_HOSTS if it is yours.`,
+          isError: true,
+        };
       }
       const result = await postTeamsMessage(config, input, tokenUrl);
       if (!result.ok) return { content: result.error, isError: true };

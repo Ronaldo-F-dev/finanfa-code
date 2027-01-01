@@ -1,7 +1,7 @@
-import { describe, expect, it, beforeAll, afterAll, beforeEach } from "vitest";
+import { describe, expect, it, beforeAll, afterAll, beforeEach, vi } from "vitest";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
-import { createSendTeamsMessageTool, teamsConfigFromEnv, postTeamsMessage } from "../../src/tools/builtin/send-teams-message.js";
+import { createSendTeamsMessageTool, isTrustedTeamsServiceUrl, teamsConfigFromEnv, postTeamsMessage } from "../../src/tools/builtin/send-teams-message.js";
 import { resetTeamsTokenCacheForTests } from "../../src/core/teams-token.js";
 
 const ctx = { cwd: "/tmp", sessionId: "s", signal: new AbortController().signal };
@@ -37,10 +37,12 @@ describe("send_teams_message tool (real local HTTP server speaking Microsoft's O
     const port = (server.address() as AddressInfo).port;
     serviceUrl = `http://127.0.0.1:${port}`;
     tokenUrl = `http://127.0.0.1:${port}/token`;
+    vi.stubEnv("MICROSOFT_SERVICE_URL_HOSTS", `127.0.0.1:${port}`);
   });
 
   afterAll(() => {
     server.close();
+    vi.unstubAllEnvs();
   });
 
   beforeEach(() => {
@@ -73,6 +75,15 @@ describe("send_teams_message tool (real local HTTP server speaking Microsoft's O
     const result = await tool.handler({ serviceUrl, conversationId: "invalid", text: "hi" }, ctx);
     expect(result.isError).toBe(true);
     expect(result.content).toContain("Invalid conversation id");
+  });
+
+  it("doesn't send the token to an address outside Bot Framework", async () => {
+    lastSendRequest = undefined;
+    const tool = createSendTeamsMessageTool({ appId: "app-1", appPassword: "s" }, tokenUrl);
+    const result = await tool.handler({ serviceUrl: serviceUrl.replace("127.0.0.1", "localhost"), conversationId: "conv-1", text: "hi" }, ctx);
+    expect(result.isError).toBe(true);
+    expect(result.content).toContain("isn't a Bot Framework address");
+    expect(lastSendRequest).toBeUndefined();
   });
 
   it("reports a clear error when Teams is not configured, instead of throwing", async () => {
@@ -129,6 +140,26 @@ describe("postTeamsMessage retry behavior (real local HTTP server)", () => {
   it("retries a real 5xx on the send-activity call and succeeds on the next attempt", async () => {
     const result = await postTeamsMessage({ appId: "app-1", appPassword: "s" }, { serviceUrl, conversationId: "conv-1", text: "hi" }, tokenUrl);
     expect(result).toEqual({ ok: true, activityId: "activity-out-2" });
+  });
+});
+
+describe("isTrustedTeamsServiceUrl", () => {
+  it.each([
+    "https://smba.trafficmanager.net/teams/",
+    "https://smba.infra.gov.teams.microsoft.us/teams/",
+    "https://webchat.botframework.com/",
+  ])("trusts %s", (url) => {
+    expect(isTrustedTeamsServiceUrl(url, {})).toBe(true);
+  });
+
+  it.each([
+    "http://smba.trafficmanager.net/teams/",
+    "https://attacker.trafficmanager.net/",
+    "https://botframework.com.attacker.example/",
+    "https://smba.trafficmanager.net@attacker.example/",
+    "not a url",
+  ])("refuses %s", (url) => {
+    expect(isTrustedTeamsServiceUrl(url, {})).toBe(false);
   });
 });
 
