@@ -286,22 +286,43 @@ private messages or codes.
 ## GSM repair (Android)
 
 For reflashing a phone's own firmware and reading its own identifiers — never a lock-bypass tool. Bypassing
-Factory Reset Protection and writing a new IMEI are deliberately not here: both target a device that may not be
-the caller's, and in practice are how a stolen phone is made resellable far more often than a documented-ownership
-repair step.
+Factory Reset Protection, Mobile Device Management or a carrier SIM lock, and writing a new IMEI, are deliberately
+not here: all four target a device that may not be the caller's, and in practice are how a stolen or
+enterprise-managed phone is made resellable far more often than a documented-ownership repair step. There is also
+no "request an official carrier unlock" tool: that needs an account-authenticated, carrier-specific API (AT&T's
+isn't T-Mobile's isn't Orange's), so it isn't something this project can wrap generically.
+
+Flashing, by chip/platform:
 
 - `run_fastboot` — Android's own official bootloader tool (part of the same platform-tools package as `adb`):
-  flash a partition, read device info, reboot in and out of the bootloader. Registered when `fastboot` is on the
-  `PATH`. `riskLevel: dangerous`, scoped per subcommand.
+  flash a partition, read device info, reboot in and out of the bootloader. Covers Google/Pixel, HTC and most
+  AOSP-close devices. Registered when `fastboot` is on the `PATH`. `riskLevel: dangerous`, scoped per subcommand.
 - `run_edl` — [bkerler/edl](https://github.com/bkerler/edl), the standard open-source tool for Qualcomm EDL/
   Firehose mode: back up or reflash a bricked phone's partitions. Registered when `edl` is on the `PATH`.
   `riskLevel: dangerous`, scoped per subcommand.
-- `mobile_read_imei` — reads a connected device's existing IMEI over `adb`, nothing more; not every device
-  exposes it this way. `riskLevel: ask` (an IMEI identifies one real device for its lifetime, more sensitive than
-  the serial `mobile_devices` shows).
+- `run_mtk` — [bkerler/mtkclient](https://github.com/bkerler/mtkclient) (installed command `mtk`), the standard
+  open-source tool for MediaTek's BootROM/Download Agent mode. Registered when `mtk` is on the `PATH`.
+  `riskLevel: dangerous`, scoped per subcommand.
+- `run_heimdall` — [Heimdall](https://github.com/Benjamin-Dobell/Heimdall), flashing over Samsung's own Odin
+  protocol. Registered when `heimdall` is on the `PATH`. `riskLevel: dangerous`, scoped per subcommand.
+- **Huawei**: no tool here, and none is coming — Huawei discontinued its bootloader unlock-code service in 2018
+  and nothing, free or not, replaces it today.
+- **Unisoc/Spreadtrum (SPD)**: no comparably mature free tool exists yet to wrap.
+- A bricked phone that reaches one of these modes is unbricked the same way it's flashed — there's no separate
+  "unbrick" tool, it's this same flashing, once the phone is in its recovery mode.
+
+Read-only diagnostics, over `adb`:
+
+- `mobile_read_imei` — reads a connected device's existing IMEI, nothing more; not every device exposes it this
+  way. `riskLevel: ask` (an IMEI identifies one real device for its lifetime, more sensitive than the serial
+  `mobile_devices` shows).
 - `mobile_frp_status` — best-effort read of whether FRP looks locked, from whichever fields a device's bootloader
-  happens to expose; no OEM field is standard, so it says when a device exposes none of them. `riskLevel: safe`,
-  read-only, never attempts a bypass.
+  happens to expose; no OEM field is standard, so it says when a device exposes none of them. `riskLevel: safe`.
+- `mobile_mdm_status` — reads `dumpsys device_policy` for an active Device Owner or Profile Owner (enterprise
+  MDM), and names it if one exists. `riskLevel: safe`.
+- `mobile_sim_lock_status` — reads `gsm.sim.state` (`PERSO_LOCKED` when Android's own telephony stack considers
+  the SIM network-locked); the device's own report, not carrier-verified, and not every baseband exposes it
+  accurately. `riskLevel: safe`.
 
 ## USB / phone devices
 
