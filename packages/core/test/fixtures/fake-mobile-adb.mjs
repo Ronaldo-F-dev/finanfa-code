@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Stand-in for adb in mobile.test.ts.
+import { appendFileSync } from "node:fs";
 import sharp from "sharp";
 
 const args = process.argv.slice(2);
@@ -25,6 +26,10 @@ if (args.join(" ") === "devices -l") {
       node('text="off screen" bounds="[221,2133][717,2097]"') +
       "</node></hierarchy>UI hierchary dumped to: /dev/tty\n",
   );
+} else if (args[1] === "emulator-5554" && args[2] === "shell" && args[3] === "input") {
+  // Succeeds silently, like the real one; FAKE_ADB_LOG records what it was asked.
+  if (process.env.FAKE_ADB_LOG) appendFileSync(process.env.FAKE_ADB_LOG, `${JSON.stringify(args.slice(4))}\n`);
+  if (args.includes("9999")) process.stdout.write("Error: Invalid arguments for command: tap\n");
 } else if (args[1] === "emulator-5556") {
   process.stdout.write("ERROR: could not get idle state.\n");
 } else if (args[1] === "gone") {
