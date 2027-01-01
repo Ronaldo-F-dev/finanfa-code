@@ -21,7 +21,7 @@ export function teamsConfigFromEnv(env: NodeJS.ProcessEnv = process.env): TeamsC
 
 // Bot Framework's own hosts, public and US government clouds. Exact names for
 // Teams' "smba" hosts: anyone can register a name under trafficmanager.net.
-const SERVICE_HOSTS = ["smba.trafficmanager.net", "smba.infra.gov.teams.microsoft.us", "smba.infra.dod.teams.microsoft.us"];
+const SERVICE_HOSTS = new Set(["smba.trafficmanager.net", "smba.infra.gov.teams.microsoft.us", "smba.infra.dod.teams.microsoft.us"]);
 const SERVICE_DOMAINS = [".botframework.com", ".botframework.azure.us"];
 
 /**
@@ -39,7 +39,7 @@ export function isTrustedTeamsServiceUrl(serviceUrl: string, env: NodeJS.Process
   }
   const added = (env.MICROSOFT_SERVICE_URL_HOSTS ?? "").split(",").map((host) => host.trim().toLowerCase());
   if (added.includes(url.host)) return true;
-  return url.protocol === "https:" && (SERVICE_HOSTS.includes(url.host) || SERVICE_DOMAINS.some((domain) => url.host.endsWith(domain)));
+  return url.protocol === "https:" && (SERVICE_HOSTS.has(url.host) || SERVICE_DOMAINS.some((domain) => url.host.endsWith(domain)));
 }
 
 interface SendTeamsMessageInput {
