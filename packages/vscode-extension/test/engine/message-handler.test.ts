@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -199,6 +199,55 @@ describe("createChatMessageHandler", () => {
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
+  });
+
+  describe("plan mode", () => {
+    let dir: string;
+    let session: Awaited<ReturnType<typeof makeFakeRunner>>["runner"]["session"];
+    let handle: ReturnType<typeof createChatMessageHandler>;
+    const post = vi.fn();
+    const status = (planMode: boolean) => ({ type: "status", status: expect.objectContaining({ model: "m", planMode }) });
+
+    beforeEach(async () => {
+      const fake = await makeFakeRunner();
+      dir = fake.dir;
+      session = fake.runner.session;
+      post.mockClear();
+      handle = createChatMessageHandler(fake.runner, vi.fn(), post);
+    });
+
+    afterEach(async () => {
+      await rm(dir, { recursive: true, force: true });
+    });
+
+    it("is posted on webview_ready, so a new conversation resets the toggle", async () => {
+      await handle({ type: "webview_ready" });
+
+      expect(post).toHaveBeenCalledWith(status(false));
+    });
+
+    it("is enabled and posted right away, without waiting for a turn", async () => {
+      await handle({ type: "set_plan_mode", enabled: true });
+
+      expect(session.planMode).toBe(true);
+      expect(post).toHaveBeenCalledWith(status(true));
+    });
+
+    it("is turned back off", async () => {
+      await handle({ type: "set_plan_mode", enabled: true });
+      await handle({ type: "set_plan_mode", enabled: false });
+
+      expect(session.planMode).toBe(false);
+      expect(post).toHaveBeenLastCalledWith(status(false));
+    });
+
+    it("ignores a non-boolean value without posting a status", async () => {
+      await handle({ type: "set_plan_mode", enabled: "yes" });
+      await handle({ type: "set_plan_mode" });
+
+      expect(session.planMode).toBe(false);
+      expect(post).not.toHaveBeenCalledWith(expect.objectContaining({ type: "status" }));
+    });
   });
 
   it("interrupt aborts every active controller on the session", async () => {
