@@ -276,7 +276,10 @@ export class PermissionManager {
       const category = approvalCategoryOf(tool.name);
       if (category && this.autoApprove[category]) return this.record(tool, riskKey, ctx, "allow", "category_auto_approve");
     }
-    const decision = ruleDecision ?? this.config.defaultForRiskLevel[tool.riskLevel];
+    const configured = ruleDecision ?? this.config.defaultForRiskLevel[tool.riskLevel];
+    // The config is hand-written JSON: a value that is neither of these ("prompt", "Deny", a missing level) must
+    // not count as permission, so it asks.
+    const decision = configured === "allow" || configured === "deny" ? configured : "ask";
 
     if (decision !== "ask") return this.record(tool, riskKey, ctx, decision, ruleDecision ? "rule" : "default_for_risk_level");
 
