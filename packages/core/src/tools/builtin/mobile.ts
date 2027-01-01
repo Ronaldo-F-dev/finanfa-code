@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import sharp from "sharp";
 import type { ToolDefinition, ToolResult } from "../../core/types.js";
 import { createMobileActionTools } from "./mobile-actions.js";
+import { createMobileStartEmulatorTool } from "./mobile-emulator.js";
 
 // Lets the agent see the app it is working on: which Android devices and
 // emulators are there, what a screen looks like and what is on it. The raw
@@ -221,6 +222,7 @@ export function createMobileTools(options: MobileToolsOptions = {}): ToolDefinit
   const adbBin = options.adbBinary ?? "adb";
   return [
     createMobileDevicesTool(adbBin),
+    createMobileStartEmulatorTool(adbBin),
     createMobileScreenshotTool(adbBin),
     createMobileUiTool(adbBin),
     ...createMobileActionTools(adbBin),

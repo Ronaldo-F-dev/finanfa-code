@@ -1,11 +1,22 @@
 #!/usr/bin/env node
 // Stand-in for adb in mobile.test.ts.
-import { appendFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import sharp from "sharp";
 
 const args = process.argv.slice(2);
 
-if (args.join(" ") === "devices -l") {
+const booted = () => {
+  const file = process.env.FAKE_EMULATOR_STATE;
+  return file && existsSync(file) ? readFileSync(file, "utf-8").split(" ")[0] : "";
+};
+
+if (args.join(" ") === "devices") {
+  process.stdout.write("List of devices attached\nemulator-5554\tdevice\n\n");
+} else if (args.join(" ") === "-s emulator-5554 emu avd name") {
+  process.stdout.write(`${booted() || "Other_AVD"}\r\nOK\r\n`);
+} else if (args.join(" ") === "-s emulator-5554 shell getprop sys.boot_completed") {
+  process.stdout.write("1\n");
+} else if (args.join(" ") === "devices -l") {
   process.stdout.write(
     "* daemon started successfully\n" +
       "List of devices attached\n" +
