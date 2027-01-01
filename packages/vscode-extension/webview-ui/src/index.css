@@ -533,6 +533,12 @@ body {
   border-bottom: 1px solid var(--border);
   background: var(--bg-elevated);
   flex-shrink: 0;
+  position: relative;
+}
+/* Menus opened from the topbar hang off the whole bar, not off their button:
+   once the buttons wrap, a button can sit at either edge. */
+.topbar .model-picker {
+  position: static;
 }
 
 .brand {

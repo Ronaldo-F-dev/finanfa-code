@@ -57,7 +57,7 @@ export function SessionHistory({
            instead, at the very top of the panel, so opening upward rendered
            the menu entirely off-screen (looked like clicking did nothing).
            Override to open downward here. */
-        <div className="model-picker-menu" style={{ minWidth: 280, bottom: "auto", top: "calc(100% + 8px)" }}>
+        <div className="model-picker-menu" style={{ minWidth: "min(280px, calc(100% - 24px))", left: "auto", right: 12, bottom: "auto", top: "100%" }}>
           {sessions.length === 0 && <div className="sidebar-empty">Aucune conversation enregistrée pour ce dossier.</div>}
           {sessions.map((s) => (
             <div key={s.id} className={`sidebar-item ${s.id === activeId ? "sidebar-item-active" : ""}`}>
