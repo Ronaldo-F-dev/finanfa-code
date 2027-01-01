@@ -114,7 +114,41 @@ its own model, tools, and context — as a generic argv passthrough.
 
 ## DevOps
 
-`run_docker`, `run_kubectl`, `run_mydevops` (when installed)
+A tool that wraps a CLI is only offered when that CLI is installed, and uses
+the login you already have with it (kubeconfig context, `argocd login`, cloud
+CLI, `VAULT_ADDR`/`VAULT_TOKEN`).
+
+| Tool | Needs | What it does | Confirmation by default |
+|---|---|---|---|
+| `run_docker`, `run_kubectl` | `docker`, `kubectl` | any subcommand | yes, every call |
+| `docker_compose` / `docker_compose_status` | `docker compose` or `docker-compose` | `up`, `down` / `ps`, `logs` | yes / no |
+| `docker_registry_login` | `docker` plus `aws`, `az` or `gcloud` | log in to ECR, ACR or GCR | yes |
+| `terraform_init` / `terraform_plan` / `terraform_apply` / `terraform_destroy` | `terraform` | `apply` and `destroy` run with `-auto-approve`, so the prompt is the only check | yes |
+| `terraform_validate` / `terraform_output` | `terraform` | check the configuration, read outputs | no |
+| `argocd_sync` / `argocd_app_status` / `argocd_app_list` | `argocd` | deploy an app, read its state | sync only |
+| `generate_github_actions_workflow`, `generate_gitlab_ci_config` | — | write a CI file for node, python, go or docker; never overwrite one | yes |
+| `generate_nginx_config` / `test_nginx_config` | — / `nginx` | write a config file; check it (`nginx -t`). No reload | yes / no |
+| `start_monitoring_stack`, `stop_monitoring_stack` | `docker` | Prometheus + Grafana, or ELK, through Compose. No alerting, no metric queries | yes |
+| `remote_deploy_release` / `remote_rollback_release` / `remote_list_releases` | `ssh`, `rsync` | releases behind a `current` symlink, rolled back if the health check fails | yes / yes / no |
+| `secops_audit_ssh_config`, `secops_audit_open_ports`, `secops_audit_firewall_status`, `secops_audit_file_permissions` | — | read-only audit of this machine | no |
+| `schedule_task` / `list_scheduled_tasks` / `unschedule_task` | `crontab` | run a prompt later, unattended | yes / no / yes |
+| `wait_for_port` | — | wait until a server accepts connections | no |
+| `list_env_files` / `read_env_file` / `set_env_value` | — | `.env` files; values are masked unless asked for | no / yes / yes |
+| `read_vault_secret` | `vault` | read one field of a KV secret | yes |
+| `run_mydevops` | `mydevops` | passthrough to that CLI | yes |
+
+SSH commands on another machine are under [Remote execution](#remote-execution--node-host),
+multi-tenant containers under [Fleet](#fleet-multi-tenant-container-hosting).
+There is no dedicated tool for Helm, Ansible or the cloud CLIs: they go
+through `bash` or `run_mydevops`.
+
+`terraform init` downloads the providers a directory names, and `plan` runs
+them, along with any program an `external` data source names: on a repository
+you don't know, approving either one runs its code. `validate` starts the
+providers already installed in `.terraform`. Because they now need approval,
+`init` and `plan` are refused in plan mode and in unattended runs; to allow
+them without a prompt, add a [permission rule](configuration.md#permissions-and-hooks-settingsjson),
+for instance `{ "tool": "terraform_plan", "decision": "allow" }`.
 
 ## Fleet (multi-tenant container hosting)
 
