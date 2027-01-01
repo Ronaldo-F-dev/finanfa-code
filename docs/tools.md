@@ -220,6 +220,18 @@ special hardware/drivers required beyond what's already listed):
 model by default. See [rag.md](rag.md) for the full writeup, including
 its stated limitations.
 
+## Mobile apps (Android)
+
+Registered when `adb` is on the `PATH`. They let the agent see the app it is working on.
+
+- `mobile_devices` — the connected phones and emulators, with their serials. `riskLevel: safe`.
+- `mobile_screenshot` — the screen as an image the model looks at. `riskLevel: ask`.
+- `mobile_ui` — the visible elements as text, with the coordinates of each. `riskLevel: ask`.
+
+The last two send whatever is on the screen to your model's provider, which on a real phone can include
+private messages or codes: approval is asked per device. Tapping, typing and installing aren't covered yet
+(`run_adb_command` can do them).
+
 ## USB / phone devices
 
 `list_usb_devices` — enumerates USB devices connected to this machine,

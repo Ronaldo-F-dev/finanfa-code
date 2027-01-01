@@ -1,0 +1,36 @@
+#!/usr/bin/env node
+// Stand-in for adb in mobile.test.ts.
+import sharp from "sharp";
+
+const args = process.argv.slice(2);
+
+if (args.join(" ") === "devices -l") {
+  process.stdout.write(
+    "* daemon started successfully\n" +
+      "List of devices attached\n" +
+      "emulator-5554          device product:sdk_gphone64 model:sdk_gphone64_arm64 device:emu64a transport_id:1\n" +
+      "R58N90ABCDE            unauthorized usb:1-1 transport_id:2\n\n",
+  );
+} else if (args.join(" ") === "-s emulator-5554 exec-out screencap -p") {
+  const screen = { width: 1080, height: 2400, channels: 3, background: "#336699" };
+  process.stdout.write(await sharp({ create: screen }).png().toBuffer());
+} else if (args.join(" ") === "-s emulator-5554 exec-out uiautomator dump /dev/tty") {
+  const node = (attrs) => `<node class="android.widget.TextView" enabled="true" ${attrs} />`;
+  process.stdout.write(
+    "<?xml version='1.0' encoding='UTF-8' standalone='yes' ?><hierarchy rotation=\"0\">" +
+      '<node class="android.widget.FrameLayout" text="" content-desc="" bounds="[0,0][1080,2160]">' +
+      node('text="Sign &amp; &quot;go&quot;&#10;now" resource-id="com.app:id/login" clickable="true" bounds="[100,200][300,300]"') +
+      node('text="hunter2" password="true" focused="true" bounds="[0,400][200,500]"') +
+      node('text="" content-desc="Back" clickable="true" enabled="false" bounds="[0,0][100,100]"') +
+      node('text="off screen" bounds="[221,2133][717,2097]"') +
+      "</node></hierarchy>UI hierchary dumped to: /dev/tty\n",
+  );
+} else if (args[1] === "emulator-5556") {
+  process.stdout.write("ERROR: could not get idle state.\n");
+} else if (args[1] === "gone") {
+  process.stderr.write("error: device 'gone' not found\n");
+  process.exit(1);
+} else {
+  process.stderr.write(`fake adb: unexpected arguments ${args.join(" ")}\n`);
+  process.exit(1);
+}

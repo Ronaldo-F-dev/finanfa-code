@@ -23,6 +23,11 @@ export const LOCAL_MODEL_LEAN_EXCLUDED_TOOLS: ReadonlySet<string> = new Set([
   "browser_click",
   "browser_fill",
 
+  // Mobile devices — screenshots and long screen dumps, same cost as the browser ones.
+  "mobile_devices",
+  "mobile_screenshot",
+  "mobile_ui",
+
   // Automations/scheduling — persistent background state a quick local
   // session is unlikely to need, and needless complexity for a model
   // already struggling with simpler single-shot tool calls.
