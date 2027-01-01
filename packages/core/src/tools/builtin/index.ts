@@ -245,11 +245,12 @@ export function registerBuiltins(registry: ToolRegistry, opts?: { sandbox?: Sand
     registry.register(createMobileSimLockStatusTool("adb"));
   }
   if (isCommandAvailable("iproxy")) registry.register(createRunIosSshCommandTool());
-  const [fastbootTool, edlTool, mtkTool, heimdallTool] = createGsmFlashTools();
+  const [fastbootTool, edlTool, mtkTool, heimdallTool, miunlockTool] = createGsmFlashTools();
   if (isCommandAvailable("fastboot")) registry.register(fastbootTool!);
   if (isCommandAvailable("edl")) registry.register(edlTool!);
   if (isCommandAvailable("mtk")) registry.register(mtkTool!);
   if (isCommandAvailable("heimdall")) registry.register(heimdallTool!);
+  if (isCommandAvailable("miunlock")) registry.register(miunlockTool!);
   registry.register(mqttPublishTool);
   registry.register(mqttSubscribeTool);
   registry.register(coapRequestTool);
