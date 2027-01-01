@@ -28,6 +28,26 @@ jobs:
       - run: npm ci
       - run: npm run lint
 
+  # The tests run from the TypeScript sources, so only this job notices a bundle or an image that no longer builds.
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: Build the CLI and check that it starts
+        run: |
+          npm run build
+          node packages/cli/dist/finanfa.js --help
+      - run: npm run build:web-client
+      - run: npm run build -w finanfa-code-vscode
+      - run: npm run build -w @finanfa/desktop
+      - name: Build the Docker image
+        run: docker build .
+
   test:
     runs-on: ubuntu-latest
     steps:
