@@ -22,6 +22,8 @@ first tagged release.
 
 ### Added
 
+- `team_board`: sub-agents now share a board while they run, to claim tasks (no two on the same one) and pass on
+  findings without waiting for their final report.
 - `/reflect [focus]` saves the lessons of the current conversation to memory, each note approved first.
 - The agent can check an Android app end to end: `mobile_install`, `mobile_launch` and `mobile_logs` (crashes
   included), each approved first.

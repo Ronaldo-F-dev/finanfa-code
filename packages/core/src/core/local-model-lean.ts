@@ -24,6 +24,7 @@ export const LOCAL_MODEL_LEAN_EXCLUDED_TOOLS: ReadonlySet<string> = new Set([
   "browser_fill",
 
   // Mobile devices — screenshots and long screen dumps, same cost as the browser ones.
+  "team_board",
   "mobile_devices",
   "mobile_start_emulator",
   "mobile_screenshot",

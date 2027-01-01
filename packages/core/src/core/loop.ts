@@ -125,7 +125,7 @@ function availableTools(tools: ToolRegistry, session: AgentSession): ToolDefinit
 // Sent directly even with Tool Search on: web_search and web_fetch answer every question about the present (who holds a
 // role now, the latest version of something), and a small model that has to *find* them through search_tools often does
 // not: it searches in its own language, matches some unrelated tool, and ends up telling the user it has no web access.
-const DIRECT_TOOL_NAMES: readonly string[] = [...MINIMAL_TOOL_SET, "web_search", "web_fetch"];
+const DIRECT_TOOL_NAMES: readonly string[] = [...MINIMAL_TOOL_SET, "web_search", "web_fetch", "team_board"];
 
 function toolsForProvider(tools: ToolRegistry, session: AgentSession): ToolDefinition[] {
   const available = availableTools(tools, session);
