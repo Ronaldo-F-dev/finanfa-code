@@ -71,7 +71,10 @@ export async function postTeamsMessage(
   const tokenResult = await getTeamsAccessToken(config, tokenUrl);
   if (!tokenResult.ok) return tokenResult;
 
-  const base = input.serviceUrl.replace(/\/+$/, "");
+  // Not a regex: /\/+$/ backtracks badly on a long run of slashes.
+  let end = input.serviceUrl.length;
+  while (input.serviceUrl[end - 1] === "/") end--;
+  const base = input.serviceUrl.slice(0, end);
   const url = input.replyToActivityId
     ? `${base}/v3/conversations/${encodeURIComponent(input.conversationId)}/activities/${encodeURIComponent(input.replyToActivityId)}`
     : `${base}/v3/conversations/${encodeURIComponent(input.conversationId)}/activities`;
