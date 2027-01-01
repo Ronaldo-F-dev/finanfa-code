@@ -305,11 +305,30 @@ Flashing, by chip/platform:
   `riskLevel: dangerous`, scoped per subcommand.
 - `run_heimdall` — [Heimdall](https://github.com/Benjamin-Dobell/Heimdall), flashing over Samsung's own Odin
   protocol. Registered when `heimdall` is on the `PATH`. `riskLevel: dangerous`, scoped per subcommand.
+- `run_miunlock` — [AsInsideOut/miunlocktool](https://github.com/AsInsideOut/miunlocktool), times Xiaomi's own
+  bootloader-unlock quota request for the moment the daily quota resets. Not a bypass: it still needs the phone's
+  own Xiaomi account and the official security wait (168/360 hours). Has no installed command of its own — put
+  your own wrapper script on `PATH` as `miunlock` (its README runs it as `python sourcecode/cli/miunlock_cli.py`
+  from a clone), then it's registered. `riskLevel: dangerous`, scoped per subcommand.
 - **Huawei**: no tool here, and none is coming — Huawei discontinued its bootloader unlock-code service in 2018
   and nothing, free or not, replaces it today.
 - **Unisoc/Spreadtrum (SPD)**: no comparably mature free tool exists yet to wrap.
 - A bricked phone that reaches one of these modes is unbricked the same way it's flashed — there's no separate
   "unbrick" tool, it's this same flashing, once the phone is in its recovery mode.
+
+None of this works until the right USB driver is installed for the chip you're talking to — that's outside what
+a tool-wrapper can do (it needs a signed or test-signed driver, sometimes an elevated install), so it stays a
+manual, one-time setup step per machine:
+
+| Target | Windows | macOS / Linux |
+|---|---|---|
+| Qualcomm EDL (`run_edl`) | Qualcomm's "9008" QDLoader driver | usually driverless (`libusb`) |
+| MediaTek (`run_mtk`) | the MediaTek VCOM/Preloader USB driver | usually driverless (`libusb`) |
+| Samsung (`run_heimdall`) | `libusb` via [Zadig](https://zadig.akeo.ie/), not the stock Samsung USB driver | `libusb` (`brew install libusb` on macOS) |
+| Xiaomi (`run_fastboot`, `run_miunlock`) | the same fastboot/ADB driver Android's own platform-tools need | usually driverless |
+
+A device not showing up in `run_fastboot`/`run_edl`/`run_mtk`/`run_heimdall`'s own device-listing subcommand is
+the first thing to check — far more often a missing driver than a problem with the tool call itself.
 
 Read-only diagnostics, over `adb`:
 
