@@ -21,8 +21,8 @@ export interface FinanfaConfig {
    */
   apiKeys?: string[];
   model?: string;
-  /** Stops a session once it has spent this many dollars (see loadSessionCostCap). Only models with a known price count. */
-  maxSessionCostUsd?: number | string;
+  /** Stops a session once it has spent this many dollars (see loadSessionCostCap, which also accepts a hand-written number). Only models with a known price count. */
+  maxSessionCostUsd?: string;
   /**
    * A Claude API key stored independently of `provider`/`apiKey` — those two
    * are scoped to whichever single provider is "active" (set by /config or

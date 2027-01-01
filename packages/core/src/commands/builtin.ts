@@ -498,6 +498,7 @@ export const CONFIG_KEYS = [
   "thinkingBudgetTokens",
   "toolSearch",
   "localModelLean",
+  "maxSessionCostUsd",
 ] as const;
 export type ConfigKey = (typeof CONFIG_KEYS)[number];
 export const SECRET_KEYS: readonly ConfigKey[] = ["apiKey", "anthropicApiKey", "deepseekApiKey", "xaiApiKey", "geminiApiKey", "visionApiKey", "githubCopilotToken"];
@@ -554,6 +555,11 @@ async function handleConfig(ctx: CommandContext): Promise<CommandOutcome> {
     }
     if (key === "localModelLean" && value !== "auto" && value !== "true" && value !== "false") {
       ctx.ui.writeError("Usage: /config set localModelLean <auto|true|false>");
+      return "continue";
+    }
+    // A typo would otherwise be saved and leave the session without any limit.
+    if (key === "maxSessionCostUsd" && !(Number(value) > 0)) {
+      ctx.ui.writeError("Usage: /config set maxSessionCostUsd <dollars>, e.g. 5 or 0.50");
       return "continue";
     }
     const current = await loadConfig(ctx.cwd);
