@@ -54,3 +54,22 @@ describe("mobile_screenshot (real subprocess, fake adb)", () => {
     expect(result.content).toContain("isn't a device serial");
   });
 });
+
+describe("mobile_ui (real subprocess, fake adb)", () => {
+  it("lists the visible elements with their tap point, decoding text and hiding passwords", async () => {
+    const result = await tool("mobile_ui").handler({ serial: "emulator-5554" }, ctx);
+    expect(result.isError).toBe(false);
+    // enabled="true" comes first in the fixture, so the disabled button's own enabled="false" wins.
+    expect(result.content.split("\n")).toEqual([
+      'TextView "Sign & \\"go\\"\\nnow" id=login at (200,250) [clickable]',
+      "TextView at (100,450) [focused, password]",
+      'TextView description="Back" at (50,50) [clickable, disabled]',
+    ]);
+  });
+
+  it("reports uiautomator's own failure, which exits 0", async () => {
+    const result = await tool("mobile_ui").handler({ serial: "emulator-5556" }, ctx);
+    expect(result.isError).toBe(true);
+    expect(result.content).toBe("Could not read the screen: ERROR: could not get idle state.");
+  });
+});
