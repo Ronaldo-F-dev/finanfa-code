@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import sharp from "sharp";
 import type { ToolDefinition, ToolResult } from "../../core/types.js";
 
 // Lets the agent see the app it is working on: which Android devices and
@@ -7,6 +8,8 @@ import type { ToolDefinition, ToolResult } from "../../core/types.js";
 // so a screenshot never reaches the model as an image.
 
 const ADB_TIMEOUT_MS = 30_000;
+/** Longest side of the screenshot given to the model: larger costs tokens without showing more. */
+const MAX_SCREENSHOT_SIDE = 1600;
 
 export interface MobileToolsOptions {
   adbBinary?: string;
@@ -82,7 +85,56 @@ function createMobileDevicesTool(adbBin: string): ToolDefinition<Record<string, 
   };
 }
 
+interface DeviceInput {
+  serial: string;
+}
+
+const SERIAL_PROPERTY = { type: "string", description: "The device's serial, from mobile_devices" } as const;
+
+/** A serial goes to adb as an argument of its own: refuse what couldn't be one, such as another option. */
+export function invalidSerial(serial: string): ToolResult | undefined {
+  if (/^\w[\w.:-]*$/.test(serial)) return undefined;
+  return { content: `"${serial}" isn't a device serial. Use one listed by mobile_devices.`, isError: true };
+}
+
+function createMobileScreenshotTool(adbBin: string): ToolDefinition<DeviceInput> {
+  return {
+    name: "mobile_screenshot",
+    description:
+      "Take a screenshot of an Android device or emulator and look at it. Use it to check how an app really " +
+      "renders. To know what is on screen and where to find it, mobile_ui is cheaper and more precise.",
+    // The screen of a real phone can show private messages or codes, and the image goes to the model's provider.
+    riskLevel: "ask",
+    inputSchema: { type: "object", properties: { serial: SERIAL_PROPERTY }, required: ["serial"] },
+    riskKey: (input) => input.serial,
+    describeCall: (input) => `take a screenshot of ${input.serial} and send it to the model`,
+    async handler(input, ctx) {
+      const refused = invalidSerial(input.serial);
+      if (refused) return refused;
+
+      const result = await runAdb(adbBin, ["-s", input.serial, "exec-out", "screencap", "-p"], ctx.signal);
+      if (!result.ok) return adbFailure("take a screenshot", result);
+
+      try {
+        const { width, height } = await sharp(result.stdout).metadata();
+        const scaled = await sharp(result.stdout)
+          .resize({ width: MAX_SCREENSHOT_SIDE, height: MAX_SCREENSHOT_SIDE, fit: "inside", withoutEnlargement: true })
+          .png()
+          .toBuffer({ resolveWithObject: true });
+        const scale = scaled.info.width === width ? "" : `, shown at ${scaled.info.width}x${scaled.info.height}`;
+        return {
+          content: `Screenshot of ${input.serial}: screen is ${width}x${height} pixels${scale}.`,
+          isError: false,
+          images: [{ mimeType: "image/png", base64: scaled.data.toString("base64") }],
+        };
+      } catch {
+        return adbFailure("take a screenshot", result);
+      }
+    },
+  };
+}
+
 export function createMobileTools(options: MobileToolsOptions = {}): ToolDefinition[] {
   const adbBin = options.adbBinary ?? "adb";
-  return [createMobileDevicesTool(adbBin)];
+  return [createMobileDevicesTool(adbBin), createMobileScreenshotTool(adbBin)];
 }
