@@ -12,13 +12,14 @@ const ctx = { cwd: "/tmp", sessionId: "s", signal: new AbortController().signal 
 const FAKE_ADB = fileURLToPath(new URL("../fixtures/fake-gsm-adb.mjs", import.meta.url));
 const FAKE_FASTBOOT = fileURLToPath(new URL("../fixtures/fake-terraform.mjs", import.meta.url));
 
-describe("run_fastboot / run_edl / run_mtk / run_heimdall", () => {
+describe("run_fastboot / run_edl / run_mtk / run_heimdall / run_miunlock", () => {
   it("wrap the real binaries, dangerous, scoped per subcommand", () => {
-    const [fastboot, edl, mtk, heimdall] = createGsmFlashTools({
+    const [fastboot, edl, mtk, heimdall, miunlock] = createGsmFlashTools({
       fastbootBinary: FAKE_FASTBOOT,
       edlBinary: FAKE_FASTBOOT,
       mtkBinary: FAKE_FASTBOOT,
       heimdallBinary: FAKE_FASTBOOT,
+      miunlockBinary: FAKE_FASTBOOT,
     });
     expect(fastboot!.riskLevel).toBe("dangerous");
     expect(fastboot!.riskKey!({ args: ["flash", "boot", "boot.img"] })).toBe("run_fastboot:flash");
@@ -28,6 +29,8 @@ describe("run_fastboot / run_edl / run_mtk / run_heimdall", () => {
     expect(mtk!.riskKey!({ args: ["w", "boot", "boot.img"] })).toBe("run_mtk:w");
     expect(heimdall!.riskLevel).toBe("dangerous");
     expect(heimdall!.riskKey!({ args: ["flash", "--BOOT", "boot.img"] })).toBe("run_heimdall:flash");
+    expect(miunlock!.riskLevel).toBe("dangerous");
+    expect(miunlock!.riskKey!({ args: ["--request"] })).toBe("run_miunlock:--request");
   });
 
   it("run a real subcommand and surface its output", async () => {

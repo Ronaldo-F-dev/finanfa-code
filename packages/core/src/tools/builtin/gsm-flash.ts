@@ -26,6 +26,19 @@ import { runAdb, invalidSerial, adbFailure, SERIAL_PROPERTY, type AdbResult } fr
 // the standard open-source tool for Qualcomm EDL/Firehose mode, used to
 // back up and reflash a bricked phone's own partitions — not a jailbreak
 // or unlock exploit, a maintenance interface Qualcomm chips expose.
+// run_miunlock wraps AsInsideOut/miunlocktool (github.com/AsInsideOut/miunlocktool,
+// GPL-3.0-only), which does NOT bypass Xiaomi's own bootloader-unlock
+// process: it still needs the phone's own Xiaomi account (30+ days old,
+// bound on the phone itself over the owner's own SIM data) and the
+// official security wait (168/360 hours). All it automates is the part
+// that needs split-second timing: Xiaomi caps daily unlock-quota requests
+// and resets the quota at midnight Beijing time, so it syncs NTP and
+// submits the official request at the right instant. Has no installed
+// command of its own (no pip console-script, its README has you run
+// `python sourcecode/cli/miunlock_cli.py` from a clone) — the binary name
+// below assumes the user puts their own wrapper script on PATH as
+// `miunlock`, the same way every other CLI-wrapper tool here assumes an
+// already-installed, already-configured real binary.
 // run_mtk wraps bkerler/mtkclient (github.com/bkerler/mtkclient, GPL-3.0,
 // installed command `mtk`, verified against its pyproject.toml — its own
 // README's examples show the from-source `python mtk.py` invocation, not
@@ -42,6 +55,7 @@ export interface GsmFlashToolOptions {
   edlBinary?: string;
   mtkBinary?: string;
   heimdallBinary?: string;
+  miunlockBinary?: string;
   adbBinary?: string;
 }
 
@@ -94,7 +108,20 @@ export function createGsmFlashTools(options: GsmFlashToolOptions = {}): ToolDefi
     { binaryOverride: options.heimdallBinary, defaultTimeoutMs: 300_000 },
   );
 
-  return [fastboot, edl, mtk, heimdall];
+  const miunlock = createGenericCliTool(
+    "run_miunlock",
+    "miunlock",
+    "Run AsInsideOut/miunlocktool's CLI, which times the official Xiaomi/Redmi/POCO bootloader-unlock quota " +
+      "request for the exact moment the daily quota resets (midnight Beijing time), rather than bypassing the " +
+      "phone's own account or its mandatory security wait. Needs the phone's Xiaomi account already logged in " +
+      "(30+ days old), bound on the phone itself over the owner's own SIM data beforehand. Pass the real CLI's " +
+      "own flags as args (see the tool's own --help; this project only passes argv through). " +
+      "IMPORTANT: submits a real request under the phone's own Xiaomi account, confirm with the user before " +
+      "running it unless they've explicitly asked for it.",
+    { binaryOverride: options.miunlockBinary, defaultTimeoutMs: 300_000 },
+  );
+
+  return [fastboot, edl, mtk, heimdall, miunlock];
 }
 
 interface DeviceInput {
