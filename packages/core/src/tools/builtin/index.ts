@@ -96,6 +96,7 @@ import { createTaskTool } from "./task.js";
 import { createWorkflowTools } from "./workflow.js";
 import { createBrowserTools } from "./browser.js";
 import { createSerialTools } from "./serial.js";
+import { createMobileTools } from "./mobile.js";
 import { SerialManager } from "../../serial/manager.js";
 import { createListUsbDevicesTool, createRunAdbCommandTool, createRunIosSshCommandTool } from "./usb-devices.js";
 import { HOOK_VERIFIER_TYPE } from "../../agents/builtin.js";
@@ -226,7 +227,10 @@ export function registerBuiltins(registry: ToolRegistry, opts?: { sandbox?: Sand
     registry.register(createDockerComposeStatusTool());
   }
   registry.register(createListUsbDevicesTool());
-  if (isCommandAvailable("adb")) registry.register(createRunAdbCommandTool());
+  if (isCommandAvailable("adb")) {
+    registry.register(createRunAdbCommandTool());
+    for (const tool of createMobileTools()) registry.register(tool);
+  }
   if (isCommandAvailable("iproxy")) registry.register(createRunIosSshCommandTool());
   registry.register(mqttPublishTool);
   registry.register(mqttSubscribeTool);
