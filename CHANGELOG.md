@@ -16,6 +16,9 @@ first tagged release.
 
 ### Added
 
+- A spending limit per session: `/config set maxSessionCostUsd 5` warns at 80 % and stops the agent once the
+  session has spent that much, sub-agents included. It only covers models with a known price. Cost is now added up
+  call by call and saved with the session, so switching model no longer re-prices earlier turns.
 - VS Code: the webview has the **Memory & skills** panel the web UI and the app already had — list,
   create, edit and delete project/global memory notes and skills, written through the same core
   functions the agent's own memory tools use.
