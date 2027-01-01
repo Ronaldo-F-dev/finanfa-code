@@ -72,6 +72,16 @@ async function readJsonIfExists(file: string): Promise<Partial<PermissionConfig>
   }
 }
 
+const DECISIONS: ReadonlySet<unknown> = new Set<PermissionDecision>(["allow", "ask", "deny"]);
+
+/** Says which values of a settings file are not decisions: the manager asks for those, whatever they meant. */
+function warnUnknownDecisions(file: string, config: Partial<PermissionConfig> | undefined): void {
+  const values: unknown[] = [...Object.values(config?.defaultForRiskLevel ?? {}), ...(config?.rules ?? []).map((rule) => rule.decision)];
+  for (const value of new Set(values.filter((v) => !DECISIONS.has(v)))) {
+    console.error(`Warning: ${file} uses the permission decision ${JSON.stringify(value)}; only "allow", "ask" and "deny" exist, so it asks.`);
+  }
+}
+
 /**
  * `trusted` gates whether the PROJECT-level settings.json is read at all —
  * see core/trust.ts. An untrusted project's rules (e.g. a blanket
@@ -89,6 +99,8 @@ export async function loadPermissionConfig(cwd: string, trusted = true): Promise
     readJsonIfExists(globalFile),
     trusted ? readJsonIfExists(projectFile) : Promise.resolve(undefined),
   ]);
+  warnUnknownDecisions(globalFile, globalCfg);
+  warnUnknownDecisions(projectFile, projectCfg);
 
   return {
     defaultForRiskLevel: {

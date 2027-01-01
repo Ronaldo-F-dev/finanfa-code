@@ -448,4 +448,16 @@ describe("PermissionManager", () => {
       expect(events[1]).toMatchObject({ decision: "allow", source: "session_allowlist" });
     });
   });
+
+  it.each([
+    ["a default", { defaultForRiskLevel: { safe: "allow", ask: "prompt", dangerous: "prompt" }, rules: [] }],
+    ["a rule", { ...DEFAULT_PERMISSION_CONFIG, rules: [{ tool: "bash", decision: "Deny" }] }],
+    ["a missing level", { defaultForRiskLevel: {}, rules: [] }],
+  ])("asks when %s holds no known decision", async (_what, config) => {
+    const ui = makeUi("n");
+    const manager = new PermissionManager({ config: config as never, ui });
+
+    expect(await manager.check(bashLikeTool, { command: "rm -rf x" }, ctx)).toBe("deny");
+    expect(ui.askUser).toHaveBeenCalledOnce();
+  });
 });
