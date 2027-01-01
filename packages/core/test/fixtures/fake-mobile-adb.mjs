@@ -42,6 +42,17 @@ if (args.join(" ") === "devices") {
   // Succeeds silently, like the real one; FAKE_ADB_LOG records what it was asked.
   if (process.env.FAKE_ADB_LOG) appendFileSync(process.env.FAKE_ADB_LOG, `${JSON.stringify(args.slice(4))}\n`);
   if (args.includes("9999")) process.stdout.write("Error: Invalid arguments for command: tap\n");
+} else if (args[1] === "emulator-5554" && (args[2] === "install" || args[2] === "shell")) {
+  // The app "com.app" is installed and running; "com.crashed" has crashed.
+  if (process.env.FAKE_ADB_LOG) appendFileSync(process.env.FAKE_ADB_LOG, `${JSON.stringify(args.slice(2))}\n`);
+  const command = args.slice(2).join(" ");
+  const line = (pid, level, text) => `01-01 10:00:00.000  ${pid}  ${pid} ${level} ${text}\n`;
+  if (args[2] === "install") process.stdout.write(command.includes("broken") ? "Failure [INSTALL_FAILED_INVALID_APK]\n" : "Success\n");
+  else if (command.includes("resolve-activity")) process.stdout.write(args.at(-1) === "com.app" ? "priority=0\ncom.app/.Main$Inner\n" : "No activity found\n");
+  else if (command.startsWith("shell pidof")) process.stdout.write(args.at(-1) === "com.app" ? "42\n" : "");
+  else if (command.includes("-b crash")) {
+    process.stdout.write(line(7, "E", "AndroidRuntime: Process: com.crashed, PID: 7") + line(7, "E", "AndroidRuntime: boom") + line(8, "E", "AndroidRuntime: Process: com.other, PID: 8"));
+  } else if (command.includes("logcat")) process.stdout.write(line(42, "I", "App: one") + line(42, "I", "App: two") + line(42, "E", "App: three"));
 } else if (args[1] === "emulator-5556") {
   process.stdout.write("ERROR: could not get idle state.\n");
 } else if (args[1] === "gone") {

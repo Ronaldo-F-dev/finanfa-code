@@ -22,6 +22,8 @@ first tagged release.
 
 ### Added
 
+- The agent can check an Android app end to end: `mobile_install`, `mobile_launch` and `mobile_logs` (crashes
+  included), each approved first.
 - The agent can use an Android app: `mobile_start_emulator`, `mobile_tap`, `mobile_swipe`, `mobile_type` and
   `mobile_key`, each approved first.
 - Android devices and emulators: `mobile_devices` lists them, `mobile_screenshot` shows the screen to the model and

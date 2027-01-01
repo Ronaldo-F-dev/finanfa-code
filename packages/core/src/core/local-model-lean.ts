@@ -32,6 +32,9 @@ export const LOCAL_MODEL_LEAN_EXCLUDED_TOOLS: ReadonlySet<string> = new Set([
   "mobile_swipe",
   "mobile_type",
   "mobile_key",
+  "mobile_install",
+  "mobile_launch",
+  "mobile_logs",
 
   // Automations/scheduling — persistent background state a quick local
   // session is unlikely to need, and needless complexity for a model
