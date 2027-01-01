@@ -1,3 +1,7 @@
+import { AsyncLocalStorage } from "node:async_hooks";
+import { estimateCostUsd } from "./pricing.js";
+import { checkCostCap } from "./cost-cap.js";
+import { loadSessionCostCap } from "./config.js";
 import { summarizeUntrustedContent } from "./untrusted-content.js";
 import type { AgentSession } from "./session.js";
 import type { UIAdapter } from "../ui/adapter.js";
@@ -906,7 +910,15 @@ export interface RunTurnOptions {
   clientId?: string;
 }
 
-export async function runTurn(
+// The session the user is talking to, visible to the turns nested inside its
+// own (the task and workflow tools run sub-agents in throwaway sessions).
+const rootSession = new AsyncLocalStorage<AgentSession>();
+
+export async function runTurn(...args: Parameters<typeof runSessionTurn>): Promise<void> {
+  await rootSession.run(rootSession.getStore() ?? args[0], () => runSessionTurn(...args));
+}
+
+async function runSessionTurn(
   session: AgentSession,
   provider: LlmProvider,
   ui: UIAdapter,
@@ -946,9 +958,13 @@ export async function runTurn(
   let nextCallNeedsVision = Boolean(images?.length);
   const guard = new LoopGuard();
   let stopHookActive = false;
+  const costCap = await loadSessionCostCap(session.cwd);
 
   for (;;) {
-    const iterationStop = guard.checkIterationLimit();
+    // Same handling for both: either one ends the turn before the next call.
+    const iterationStop =
+      checkCostCap(rootSession.getStore() ?? session, session.model, costCap, (text) => ui.writeSystem(text)) ??
+      guard.checkIterationLimit();
     if (iterationStop) {
       ui.writeSystem(iterationStop);
       // Recorded into history, not just shown in the terminal — otherwise
@@ -1144,6 +1160,8 @@ export async function runTurn(
 
       session.messages.push(result.assistantMessage);
       session.recordUsage(result.usage.inputTokens, result.usage.outputTokens);
+      const root = rootSession.getStore();
+      if (root && root !== session) root.addCost(estimateCostUsd(session.model, result.usage.inputTokens, result.usage.outputTokens));
       if (wasShowingImage) consumeImageMessage(session, "already shown to the model above");
 
       ui.setStatus({

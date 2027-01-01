@@ -59,6 +59,15 @@ describe("/config command", () => {
     };
   }
 
+  it("saves a spending limit, and refuses one that isn't a positive amount", async () => {
+    await commands.get("config")!(baseCtx("set maxSessionCostUsd 2.50"));
+    const bad = baseCtx("set maxSessionCostUsd $5");
+    await commands.get("config")!(bad);
+
+    expect(bad.ui.writeError).toHaveBeenCalledWith(expect.stringContaining("maxSessionCostUsd <dollars>"));
+    expect(await loadConfig(projectDir)).toEqual({ maxSessionCostUsd: "2.50" });
+  });
+
   it("reports no config set initially", async () => {
     const ctx = baseCtx("");
     await commands.get("config")!(ctx);

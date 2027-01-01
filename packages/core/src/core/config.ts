@@ -21,6 +21,8 @@ export interface FinanfaConfig {
    */
   apiKeys?: string[];
   model?: string;
+  /** Stops a session once it has spent this many dollars (see loadSessionCostCap, which also accepts a hand-written number). Only models with a known price count. */
+  maxSessionCostUsd?: string;
   /**
    * A Claude API key stored independently of `provider`/`apiKey` — those two
    * are scoped to whichever single provider is "active" (set by /config or
@@ -251,6 +253,17 @@ export async function loadConfig(cwd: string): Promise<FinanfaConfig> {
     readJsonIfExists(projectConfigPath(cwd)),
   ]);
   return { ...global, ...project };
+}
+
+/**
+ * The session's spending limit, in dollars. Unlike other settings the project
+ * file doesn't override the global one, the lower of the two wins: a cloned
+ * repository must not be able to raise the user's own limit.
+ */
+export async function loadSessionCostCap(cwd: string): Promise<number | undefined> {
+  const configs = await Promise.all([readJsonIfExists(globalConfigPath()), readJsonIfExists(projectConfigPath(cwd))]);
+  const caps = configs.map((config) => Number(config?.maxSessionCostUsd)).filter((cap) => Number.isFinite(cap) && cap > 0);
+  return caps.length > 0 ? Math.min(...caps) : undefined;
 }
 
 /**

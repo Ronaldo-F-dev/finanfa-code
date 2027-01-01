@@ -17,6 +17,8 @@ export interface SessionFile {
   model: string;
   messages: NeutralMessage[];
   usage: UsageTotals;
+  /** Dollars spent so far; absent from sessions saved before it was recorded. */
+  costUsd?: number;
   /** Short auto-generated summary (see maybeGenerateTitle in loop.ts) — undefined until the first exchange completes. */
   title?: string;
   /** Standing objective set via /goal, kept in the model's context every turn (see systemPromptWithDate in loop.ts) until /goal clear. */
@@ -113,6 +115,9 @@ export class AgentSession {
   providerBaseUrl?: string;
   messages: NeutralMessage[] = [];
   usage: UsageTotals = { inputTokens: 0, outputTokens: 0 };
+  private spentUsd = 0;
+  /** Spending-limit warnings already shown (see cost-cap.ts). */
+  readonly costWarnings = new Set<"close" | "unpriced">();
   readonly history = new EditHistory();
   readonly todos = new TodoStore();
   readonly fileFreshness = new FileFreshnessTracker();
@@ -204,6 +209,8 @@ export class AgentSession {
     });
     session.messages = data.messages;
     session.usage = data.usage;
+    // Sessions saved before the cost was stored only have their token totals.
+    session.spentUsd = data.costUsd ?? estimateCostUsd(data.model, data.usage.inputTokens, data.usage.outputTokens);
     session.title = data.title;
     session.goal = data.goal;
     session.outputStyle = data.outputStyle;
@@ -264,10 +271,18 @@ export class AgentSession {
   recordUsage(inputTokens: number, outputTokens: number): void {
     this.usage.inputTokens += inputTokens;
     this.usage.outputTokens += outputTokens;
+    // Priced now, at the model that made the call: pricing the running
+    // totals later would re-bill earlier turns after a model switch.
+    this.addCost(estimateCostUsd(this.model, inputTokens, outputTokens));
+  }
+
+  /** Adds money spent on this session's behalf without its tokens, e.g. by a sub-agent. */
+  addCost(usd: number): void {
+    this.spentUsd += usd;
   }
 
   get costUsd(): number {
-    return estimateCostUsd(this.model, this.usage.inputTokens, this.usage.outputTokens);
+    return this.spentUsd;
   }
 
   // Scrubs secret-shaped/denylisted values (see redact.ts) out of every text
@@ -309,6 +324,7 @@ export class AgentSession {
         model: this.model,
         messages: this.messages,
         usage: this.usage,
+        costUsd: this.spentUsd,
         title: this.title,
         goal: this.goal,
         outputStyle: this.outputStyle,
