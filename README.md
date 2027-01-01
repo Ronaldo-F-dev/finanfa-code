@@ -98,6 +98,18 @@ Once set, save it so you don't have to export it again:
 Saved to `~/.finanfa-code/config.json` (global) or
 `.finanfa-code/config.json` (project-local, overrides global).
 
+To cap what one session can spend, in dollars:
+
+```
+/config set maxSessionCostUsd 5
+```
+
+You are warned at 80 % and the agent stops once the limit is reached; the call
+that crosses it is still paid for. Sub-agents count towards the same limit, and
+a project's own limit can lower yours but never raise it. Only models listed in
+[pricing.ts](packages/core/src/core/pricing.ts) have a known price: for the
+others the agent warns that the limit doesn't apply.
+
 ### 3. Run
 
 ```bash
