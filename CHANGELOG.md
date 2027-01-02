@@ -21,6 +21,8 @@ first tagged release.
   since the build, tests, desktop app, serial ports and local embeddings all work without running them.
 - `team_board`'s tasks and log now survive a session resume (crash, restart, page reload) instead of
   starting empty again — persisted the same way as `todo_write`'s checklist.
+- Web client: a Team board panel (Sidebar, next to Tasks) shows `team_board`'s tasks and log live, the
+  same way the Tasks panel already mirrors `todo_write`.
 
 ### Added
 
