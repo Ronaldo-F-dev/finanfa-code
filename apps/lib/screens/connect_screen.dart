@@ -7,6 +7,7 @@ import '../state/language_provider.dart';
 import '../state/server_connection_provider.dart';
 import '../theme.dart';
 import '../widgets/labeled_field.dart';
+import 'qr_pairing_screen.dart';
 
 class ConnectScreen extends ConsumerStatefulWidget {
   const ConnectScreen({super.key});
@@ -63,6 +64,16 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
     }
   }
 
+  Future<void> _scanQr() async {
+    final connection = await Navigator.of(
+      context,
+    ).push<ServerConnection>(
+      MaterialPageRoute(builder: (_) => const QrPairingScreen()),
+    );
+    if (connection == null) return;
+    await ref.read(serverConnectionProvider.notifier).setConnection(connection);
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
@@ -95,6 +106,12 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
                   Padding(
                     padding: const EdgeInsets.only(top: FinanfaSpace.sm, left: 4, right: 4),
                     child: Text(t(ref, 'connect.serverUrlHelp'), style: context.textStyles.caption),
+                  ),
+                  const SizedBox(height: FinanfaSpace.sm),
+                  TextButton.icon(
+                    onPressed: _busy ? null : _scanQr,
+                    icon: const Icon(Icons.qr_code_scanner),
+                    label: Text(t(ref, 'connect.scanQr')),
                   ),
                   const SizedBox(height: FinanfaSpace.md),
                   Row(
