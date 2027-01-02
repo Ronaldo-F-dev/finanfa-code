@@ -62,6 +62,9 @@ export function createWebUiAdapter(ws: WebSocket): { adapter: UIAdapter; resolve
     writeTodos(todos) {
       send("todos", { todos });
     },
+    writeTeamBoard(board) {
+      send("team_board", { board });
+    },
     setStatus(status) {
       currentStatus = status;
       send("status", { status });
