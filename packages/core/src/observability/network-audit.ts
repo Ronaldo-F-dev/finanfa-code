@@ -1,6 +1,4 @@
-import { appendFileSync, mkdirSync } from "node:fs";
-import path from "node:path";
-import os from "node:os";
+import { appendLogEvent, dailyLogFilePath } from "./jsonl-log.js";
 
 // A durable, append-only log of every outbound network destination the
 // agent's own tools have contacted — separate from audit-log.ts (which
@@ -11,13 +9,8 @@ import os from "node:os";
 // give the user visibility into what the agent actually reached out to,
 // starting with web_fetch/web_search (the two tools that make outbound
 // requests with no human in the loop, riskLevel "safe").
-function networkAuditDir(): string {
-  return path.join(os.homedir(), ".finanfa-code", "audit");
-}
-
 export function networkAuditFilePath(date = new Date()): string {
-  const iso = date.toISOString().slice(0, 10);
-  return path.join(networkAuditDir(), `network-${iso}.jsonl`);
+  return dailyLogFilePath("network", date);
 }
 
 export interface NetworkEgressEvent {
@@ -33,16 +26,7 @@ export interface NetworkEgressEvent {
 }
 
 export function appendNetworkEgressEvent(event: Omit<NetworkEgressEvent, "ts">): void {
-  try {
-    mkdirSync(networkAuditDir(), { recursive: true });
-    // Sync I/O, same reasoning as audit-log.ts's appendAuditEvent: infrequent
-    // relative to the request itself, and must be durable before the
-    // caller's fetch resolves, not raced against whatever happens right after.
-    appendFileSync(networkAuditFilePath(), JSON.stringify({ ts: new Date().toISOString(), ...event }) + "\n", "utf-8");
-  } catch (err) {
-    // A log write failure must never block or fail the actual network
-    // request it's recording — same defensive convention as
-    // audit-log.ts's appendAuditEvent.
-    console.error(`Warning: failed to write network audit log event: ${err instanceof Error ? err.message : String(err)}`);
-  }
+  appendLogEvent(networkAuditFilePath(), { ts: new Date().toISOString(), ...event }, (message) =>
+    console.error(`Warning: failed to write network audit log event: ${message}`),
+  );
 }

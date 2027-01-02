@@ -1,19 +1,6 @@
-import { readFile } from "node:fs/promises";
 import type { ToolDefinition } from "../../core/types.js";
 import { networkAuditFilePath, type NetworkEgressEvent } from "../../observability/network-audit.js";
-
-function parseLines(raw: string): NetworkEgressEvent[] {
-  const events: NetworkEgressEvent[] = [];
-  for (const line of raw.split("\n")) {
-    if (!line.trim()) continue;
-    try {
-      events.push(JSON.parse(line) as NetworkEgressEvent);
-    } catch {
-      continue;
-    }
-  }
-  return events;
-}
+import { parseJsonlLines, readRawLogFile } from "../../observability/jsonl-log.js";
 
 function summarize(events: NetworkEgressEvent[]): string {
   if (events.length === 0) return "No outbound network requests recorded for that date.";
@@ -53,14 +40,12 @@ export const readNetworkAuditLogTool: ToolDefinition<ReadNetworkAuditLogInput> =
     const date = input.date ? new Date(input.date) : new Date();
     if (Number.isNaN(date.getTime())) return { content: `"${input.date}" is not a valid date (expected YYYY-MM-DD).`, isError: true };
 
-    let raw: string;
-    try {
-      raw = await readFile(networkAuditFilePath(date), "utf-8");
-    } catch {
+    const raw = await readRawLogFile(networkAuditFilePath(date));
+    if (raw === undefined) {
       return { content: "No network audit log file for that date, no outbound requests have been recorded yet.", isError: false };
     }
 
     if (input.raw) return { content: raw, isError: false };
-    return { content: summarize(parseLines(raw)), isError: false };
+    return { content: summarize(parseJsonlLines<NetworkEgressEvent>(raw)), isError: false };
   },
 };

@@ -1,19 +1,6 @@
-import { readFile } from "node:fs/promises";
 import type { ToolDefinition } from "../../core/types.js";
 import { auditFilePath, type AuditEvent } from "../../observability/audit-log.js";
-
-function parseLines(raw: string): AuditEvent[] {
-  const events: AuditEvent[] = [];
-  for (const line of raw.split("\n")) {
-    if (!line.trim()) continue;
-    try {
-      events.push(JSON.parse(line) as AuditEvent);
-    } catch {
-      continue;
-    }
-  }
-  return events;
-}
+import { parseJsonlLines, readRawLogFile } from "../../observability/jsonl-log.js";
 
 function summarize(events: AuditEvent[]): string {
   if (events.length === 0) return "No permission decisions recorded for that date.";
@@ -54,14 +41,12 @@ export const readAuditLogTool: ToolDefinition<ReadAuditLogInput> = {
     const date = input.date ? new Date(input.date) : new Date();
     if (Number.isNaN(date.getTime())) return { content: `"${input.date}" is not a valid date (expected YYYY-MM-DD).`, isError: true };
 
-    let raw: string;
-    try {
-      raw = await readFile(auditFilePath(date), "utf-8");
-    } catch {
+    const raw = await readRawLogFile(auditFilePath(date));
+    if (raw === undefined) {
       return { content: "No audit log file for that date, no permission decisions have been recorded yet.", isError: false };
     }
 
     if (input.raw) return { content: raw, isError: false };
-    return { content: summarize(parseLines(raw)), isError: false };
+    return { content: summarize(parseJsonlLines<AuditEvent>(raw)), isError: false };
   },
 };
