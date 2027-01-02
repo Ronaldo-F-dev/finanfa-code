@@ -26,8 +26,8 @@ function apply(board: TeamBoard, author: string, input: BoardInput): ToolResult 
   return { content: outcome.message + since, isError: !outcome.ok };
 }
 
-/** The board as one agent sees it: `boardFor` finds the session's, `author` signs what it writes. */
-export function createTeamBoardTool(boardFor: (sessionId: string) => TeamBoard, author: string): ToolDefinition<BoardInput> {
+/** The board as one agent sees it: `author` signs what it writes. */
+export function createTeamBoardTool(board: TeamBoard, author: string): ToolDefinition<BoardInput> {
   return {
     name: TEAM_BOARD_TOOL_NAME,
     description:
@@ -47,8 +47,8 @@ export function createTeamBoardTool(boardFor: (sessionId: string) => TeamBoard, 
       required: ["action"],
     },
     describeCall: (input) => `team board: ${input.action}${input.id ? ` ${input.id}` : ""}${input.text ? ` ${input.text.slice(0, 60)}` : ""}`,
-    async handler(input, ctx) {
-      return apply(boardFor(ctx.sessionId), author, input);
+    async handler(input) {
+      return apply(board, author, input);
     },
   };
 }

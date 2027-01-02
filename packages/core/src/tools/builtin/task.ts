@@ -5,7 +5,7 @@ import { ToolRegistry } from "../registry.js";
 import type { PermissionManager } from "../../permissions/manager.js";
 import type { UIAdapter } from "../../ui/adapter.js";
 import type { SubagentType } from "../../agents/loader.js";
-import type { TeamBoards } from "../../core/team-board.js";
+import type { TeamBoard } from "../../core/team-board.js";
 import { createTeamBoardTool, TEAM_BOARD_TOOL_NAME } from "./team-board.js";
 import { HOOK_VERIFIER_TYPE } from "../../agents/builtin.js";
 
@@ -18,8 +18,8 @@ export interface TaskToolDeps {
   cwd: string;
   /** Custom subagent types loaded from .finanfa-code/agents/ (see agents/loader.ts) — selectable via TaskInput.agentType. */
   agentTypes?: SubagentType[];
-  /** Shared with the parent's team_board tool: sub-agents get their own, signed with their label. */
-  boards?: TeamBoards;
+  /** The same board as the parent's team_board tool: sub-agents write to it too, signed with their own label. */
+  board?: TeamBoard;
 }
 
 interface TaskInput {
@@ -93,7 +93,7 @@ export function createTaskTool(deps: TaskToolDeps): ToolDefinition<TaskInput> {
       const typeSuffix = input.agentType ? ` (${input.agentType})` : "";
       return `task${typeSuffix}: ${input.description ?? input.prompt.slice(0, 60)}`;
     },
-    async handler(input, ctx) {
+    async handler(input) {
       const agentType = input.agentType ? agentTypesByName.get(input.agentType) : undefined;
 
       // Fresh registry sharing the same tool instances as the parent, minus
@@ -109,9 +109,9 @@ export function createTaskTool(deps: TaskToolDeps): ToolDefinition<TaskInput> {
 
       const label = input.description ?? agentType?.name ?? "subagent";
       // Read-only hook checks stay out of the board.
-      const board = agentType?.name === HOOK_VERIFIER_TYPE.name ? undefined : deps.boards?.for(ctx.sessionId);
+      const board = agentType?.name === HOOK_VERIFIER_TYPE.name ? undefined : deps.board;
       const author = `${label}#${++spawned}`;
-      if (board) subTools.register(createTeamBoardTool(() => board, author));
+      if (board) subTools.register(createTeamBoardTool(board, author));
 
       const systemPrompt = (agentType?.systemPrompt || SUBAGENT_SYSTEM_PROMPT) + (board ? BOARD_PROMPT : "");
       const prompt = board && !board.isEmpty() ? `${input.prompt}\n\nThe team board right now:\n${board.view(author)}` : input.prompt;

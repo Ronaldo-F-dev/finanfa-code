@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TeamBoard, TeamBoards } from "../../src/core/team-board.js";
+import { TeamBoard } from "../../src/core/team-board.js";
 
 describe("TeamBoard", () => {
   it("gives a task to one agent only, by id or by the same title", () => {
@@ -28,9 +28,15 @@ describe("TeamBoard", () => {
     expect(board.news("b")).toEqual([]);
   });
 
-  it("is separate for each session", () => {
-    const boards = new TeamBoards();
-    boards.for("one").note("a", "x");
-    expect(boards.for("two").isEmpty()).toBe(true);
+  it("survives a serialize/restore round trip", () => {
+    const board = new TeamBoard();
+    board.add("lead", "Write the tests");
+    board.claim("a", { id: 1 });
+    board.note("a", "found the bug");
+
+    const restored = new TeamBoard();
+    restored.restore(board.serialize());
+
+    expect(restored.view("lead")).toBe(board.view("lead"));
   });
 });

@@ -1,23 +1,32 @@
 // What an agent and its sub-agents share while they work side by side: which
 // tasks exist, who has claimed each, and what has been found so far. Without
 // it a sub-agent only hands back a final report, so two of them can do the same
-// work or miss what the other just learned. Kept in memory, one per session.
+// work or miss what the other just learned. One instance per session, owned
+// by AgentSession.teamBoard — see serialize()/restore() for how it survives
+// a persist()/resume() round trip.
 
 const MAX_TEXT = 2_000;
 const MAX_TASKS = 200;
 const MAX_ENTRIES = 200;
 
-interface BoardTask {
+export interface BoardTask {
   id: number;
   title: string;
   status: "open" | "claimed" | "done";
   owner?: string;
 }
 
-interface Entry {
+export interface Entry {
   seq: number;
   author: string;
   text: string;
+}
+
+/** What serialize()/restore() carry across a session persist/resume — see AgentSession.teamBoard. */
+export interface TeamBoardState {
+  tasks: BoardTask[];
+  entries: Entry[];
+  seq: number;
 }
 
 export interface BoardOutcome {
@@ -112,15 +121,23 @@ export class TeamBoard {
     const log = this.entries.map((e) => `${e.author} ${e.text}`);
     return [`Tasks:\n${tasks.join("\n") || "(none)"}`, `Log:\n${log.join("\n") || "(empty)"}`].join("\n\n");
   }
-}
 
-/** One board per session. */
-export class TeamBoards {
-  private readonly boards = new Map<string, TeamBoard>();
+  serialize(): TeamBoardState {
+    return { tasks: this.tasks, entries: this.entries, seq: this.seq };
+  }
 
-  for(sessionId: string): TeamBoard {
-    let board = this.boards.get(sessionId);
-    if (!board) this.boards.set(sessionId, (board = new TeamBoard()));
-    return board;
+  /**
+   * Restores a previously-serialized board's tasks/entries. Doesn't restore
+   * `seen` (what each agent has already been shown) — sub-agents are
+   * ephemeral per run (labels like "first#1" never survive a resume anyway),
+   * so there's no one left to restore it for; the lead simply sees the
+   * whole log as news again on its next `news()` call, same as a brand new
+   * agent joining an existing board.
+   */
+  restore(state: TeamBoardState): void {
+    this.tasks.length = 0;
+    this.tasks.push(...state.tasks);
+    this.entries = state.entries;
+    this.seq = state.seq;
   }
 }
