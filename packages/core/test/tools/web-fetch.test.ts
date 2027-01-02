@@ -54,10 +54,11 @@ describe("web_fetch tool", () => {
     expect(result.content).toContain("Hello");
   });
 
-  it("strips a script tag whose closing tag has internal whitespace", async () => {
-    // js/bad-tag-filter: the closing-tag pattern must tolerate "</script >",
-    // not just the exact literal "</script>".
-    const html = "<script type=\"text/javascript\" >evil()</script >Hello";
+  it("strips a script tag whose closing tag has internal whitespace or junk attributes", async () => {
+    // js/bad-tag-filter: the closing-tag pattern must tolerate "</script >"
+    // and "</script foo>", not just the exact literal "</script>" — a
+    // browser still treats both as real closing tags.
+    const html = "<script type=\"text/javascript\" >evil()</script >Hello <script>more()</script foo=bar>World";
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue(new Response(html, { status: 200, headers: { "content-type": "text/html" } })),
@@ -65,7 +66,27 @@ describe("web_fetch tool", () => {
 
     const result = await webFetchTool.handler({ url: "https://example.com" }, ctx);
     expect(result.content).not.toContain("evil()");
+    expect(result.content).not.toContain("more()");
     expect(result.content).toContain("Hello");
+    expect(result.content).toContain("World");
+  });
+
+  it("never leaves a live <script or <style substring for any depth of nested/overlapping markup", async () => {
+    const payloads = [
+      "<<script>script>evil</<script>/script>",
+      "<sc<script>ript type=x>evil</sc</script>ript>",
+      "<style>body{}</style foo=bar>",
+      "<a<script>b<script>c</script>d</script>e>",
+      "<<<script>>>evil<</script>>>",
+    ];
+    for (const payload of payloads) {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn().mockResolvedValue(new Response(payload, { status: 200, headers: { "content-type": "text/html" } })),
+      );
+      const result = await webFetchTool.handler({ url: "https://example.com" }, ctx);
+      expect(result.content.toLowerCase()).not.toMatch(/<script|<style/);
+    }
   });
 
   it("does not double-unescape an already-escaped entity into a live tag", async () => {

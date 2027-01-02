@@ -1,5 +1,6 @@
 import type { ToolDefinition } from "../../core/types.js";
 import { wrapUntrustedContent } from "../../core/untrusted-content.js";
+import { replaceToFixedPoint } from "../../util/strip-html.js";
 
 interface WebSearchInput {
   query: string;
@@ -19,12 +20,7 @@ function stripTags(html: string): string {
   // Repeat tag-stripping until a pass makes no further change: a single
   // pass can be bypassed by overlapping/nested markup (e.g. "<scr<b>ipt>"
   // reassembles into a tag once the inner match is stripped).
-  let stripped = html;
-  let previous: string;
-  do {
-    previous = stripped;
-    stripped = stripped.replace(/<[^>]+>/g, "");
-  } while (stripped !== previous);
+  const stripped = replaceToFixedPoint(html, (s) => s.replace(/<[^>]+>/g, ""));
 
   return stripped
     .replace(/&#x27;/g, "'")
