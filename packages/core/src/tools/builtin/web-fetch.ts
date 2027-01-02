@@ -8,15 +8,29 @@ interface WebFetchInput {
 }
 
 function stripHtml(html: string): string {
-  return html
-    .replace(/<script[\s\S]*?<\/script>/gi, "")
-    .replace(/<style[\s\S]*?<\/style>/gi, "")
-    .replace(/<[^>]+>/g, " ")
+  // A single pass over script/style/tag removal can be bypassed by
+  // overlapping or nested markup (e.g. "<scr<script>ipt>" reassembles into
+  // "<script>" once the inner match is stripped) — so repeat until a pass
+  // makes no further change, which closes that class of bypass.
+  let stripped = html;
+  let previous: string;
+  do {
+    previous = stripped;
+    stripped = stripped
+      .replace(/<script[\s\S]*?<\/script\s*>/gi, "")
+      .replace(/<style[\s\S]*?<\/style\s*>/gi, "")
+      .replace(/<[^>]+>/g, " ");
+  } while (stripped !== previous);
+
+  return stripped
     .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
+    // &amp; must unescape last: doing it earlier would turn a literal
+    // "&amp;lt;" into "&lt;" and then "<" on the next line, double-decoding
+    // text that was never meant to become a tag.
+    .replace(/&amp;/g, "&")
     .replace(/\s+/g, " ")
     .trim();
 }

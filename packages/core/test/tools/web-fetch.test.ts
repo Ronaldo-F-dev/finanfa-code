@@ -38,6 +38,51 @@ describe("web_fetch tool", () => {
     expect(result.content).toContain("Title Hello & welcome to the page.");
   });
 
+  it("strips nested/overlapping script tags a single regex pass would miss", async () => {
+    // "<scr<script>ipt>...</scr</script>ipt>" — a single-pass regex removes
+    // only the inner "<script>...</script>" match, leaving "<scr" + "ipt>"
+    // to reassemble into a live "<script>" tag. Regression test for that
+    // CodeQL-flagged bypass (js/incomplete-multi-character-sanitization).
+    const html = "<scr<script>ipt>alert(1)</scr</script>ipt>Hello";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(new Response(html, { status: 200, headers: { "content-type": "text/html" } })),
+    );
+
+    const result = await webFetchTool.handler({ url: "https://example.com" }, ctx);
+    expect(result.content).not.toContain("<script");
+    expect(result.content).toContain("Hello");
+  });
+
+  it("strips a script tag whose closing tag has internal whitespace", async () => {
+    // js/bad-tag-filter: the closing-tag pattern must tolerate "</script >",
+    // not just the exact literal "</script>".
+    const html = "<script type=\"text/javascript\" >evil()</script >Hello";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(new Response(html, { status: 200, headers: { "content-type": "text/html" } })),
+    );
+
+    const result = await webFetchTool.handler({ url: "https://example.com" }, ctx);
+    expect(result.content).not.toContain("evil()");
+    expect(result.content).toContain("Hello");
+  });
+
+  it("does not double-unescape an already-escaped entity into a live tag", async () => {
+    // js/double-escaping: unescaping &amp; before &lt;/&gt; would turn the
+    // literal text "&amp;lt;b&amp;gt;" into "<b>" instead of "&lt;b&gt;".
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response("&amp;lt;b&amp;gt;", { status: 200, headers: { "content-type": "text/html" } }),
+      ),
+    );
+
+    const result = await webFetchTool.handler({ url: "https://example.com" }, ctx);
+    expect(result.content).toContain("&lt;b&gt;");
+    expect(result.content).not.toContain("<b>");
+  });
+
   it("returns plain text as-is for non-HTML content types", async () => {
     vi.stubGlobal(
       "fetch",

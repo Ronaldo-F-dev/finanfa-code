@@ -16,11 +16,23 @@ const DDG_HTML_ENDPOINT = "https://html.duckduckgo.com/html/";
 const USER_AGENT = "Mozilla/5.0 (compatible; finanfa-code/0.1)";
 
 function stripTags(html: string): string {
-  return html
-    .replace(/<[^>]+>/g, "")
-    .replace(/&amp;/g, "&")
+  // Repeat tag-stripping until a pass makes no further change: a single
+  // pass can be bypassed by overlapping/nested markup (e.g. "<scr<b>ipt>"
+  // reassembles into a tag once the inner match is stripped).
+  let stripped = html;
+  let previous: string;
+  do {
+    previous = stripped;
+    stripped = stripped.replace(/<[^>]+>/g, "");
+  } while (stripped !== previous);
+
+  return stripped
     .replace(/&#x27;/g, "'")
     .replace(/&quot;/g, '"')
+    // &amp; must unescape last: doing it earlier would turn a literal
+    // "&amp;quot;" into "&quot;" and then '"' on the next line,
+    // double-decoding text that was never meant to become markup.
+    .replace(/&amp;/g, "&")
     .trim();
 }
 
