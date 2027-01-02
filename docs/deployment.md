@@ -103,6 +103,32 @@ isolation of the underlying project/workspace files themselves (every
 authenticated user shares the same projects on disk; only conversation
 history is private).
 
+### Device pairing
+
+Requires one of the three auth methods above to already be configured
+(there's no account to pair a device to otherwise). Lets an
+already-logged-in session vouch for a new device without it ever typing
+a password — useful for a phone or another computer connecting to a
+server reached over a tunnel (see below) or the local network:
+
+```bash
+# From an already-authenticated session:
+curl -X POST http://localhost:4600/api/pairing/start -H "Authorization: Bearer $TOKEN"
+# -> {"code": "A1B2C3D4", "expiresAt": 1234567890000} — single-use, expires in 2 minutes
+
+# From the new device, no auth needed — the code itself is the secret:
+curl -X POST http://localhost:4600/api/pairing/claim -H 'content-type: application/json' \
+  -d '{"code":"A1B2C3D4","label":"Ronaldo'"'"'s iPhone"}'
+# -> {"token": "...", "user": "alice"} — a real session token for this device, on alice's account
+```
+
+Generating and showing the code on an already-authenticated device IS
+the approval — there's no separate admin-confirmation step in this first
+version. `GET /api/devices` lists a user's own paired sessions (id,
+label, expiry — never the token itself); `DELETE /api/devices/:id`
+revokes one. A QR-code UI for this flow (so the new device never has to
+type the code by hand) isn't built yet — this is the backend only.
+
 ## Desktop app packaging
 
 The mobile/desktop client (`apps/`, see [apps/README.md](../apps/README.md))

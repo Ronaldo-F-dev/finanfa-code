@@ -45,6 +45,46 @@ describe("SessionTokenStore (in-memory, no filePath)", () => {
     const store = new SessionTokenStore();
     await expect(store.restore()).resolves.toBeUndefined();
   });
+
+  it("list() returns only the given user's unexpired sessions, without their tokens", async () => {
+    const store = new SessionTokenStore();
+    await store.issue("alice", "Alice's phone");
+    await store.issue("alice");
+    await store.issue("bob", "Bob's laptop");
+
+    const aliceDevices = store.list("alice");
+    expect(aliceDevices).toHaveLength(2);
+    expect(aliceDevices.map((d) => d.label).sort()).toEqual([undefined, "Alice's phone"].sort());
+    for (const device of aliceDevices) {
+      expect(device).not.toHaveProperty("token");
+      expect(typeof device.id).toBe("string");
+    }
+  });
+
+  it("revokeById removes the matching session and leaves the rest", async () => {
+    const store = new SessionTokenStore();
+    const token = await store.issue("alice", "Alice's phone");
+    const [device] = store.list("alice");
+
+    const revoked = await store.revokeById("alice", device!.id);
+    expect(revoked).toBe(true);
+    expect(store.validate(token)).toBeUndefined();
+  });
+
+  it("revokeById scoped to the wrong user never revokes another user's session", async () => {
+    const store = new SessionTokenStore();
+    const token = await store.issue("alice", "Alice's phone");
+    const [device] = store.list("alice");
+
+    const revoked = await store.revokeById("bob", device!.id);
+    expect(revoked).toBe(false);
+    expect(store.validate(token)).toBe("alice");
+  });
+
+  it("revokeById for an unknown id returns false", async () => {
+    const store = new SessionTokenStore();
+    expect(await store.revokeById("alice", "not-a-real-id")).toBe(false);
+  });
 });
 
 describe("SessionTokenStore (persisted to a real file on disk)", () => {
@@ -95,5 +135,18 @@ describe("SessionTokenStore (persisted to a real file on disk)", () => {
   it("restore() from a file that doesn't exist yet is a harmless no-op", async () => {
     const store = new SessionTokenStore(path.join(dir, "never-written.json"));
     await expect(store.restore()).resolves.toBeUndefined();
+  });
+
+  it("restore() backfills an id for a session written before pairing existed", async () => {
+    const { writeFile } = await import("node:fs/promises");
+    // The pre-pairing on-disk shape: no id, no label.
+    await writeFile(filePath, JSON.stringify({ "old-token": { user: "alice", expiresAt: Date.now() + 1_000_000 } }), "utf-8");
+
+    const store = new SessionTokenStore(filePath);
+    await store.restore();
+    expect(store.validate("old-token")).toBe("alice");
+    const [device] = store.list("alice");
+    expect(typeof device!.id).toBe("string");
+    expect(device!.id.length).toBeGreaterThan(0);
   });
 });
