@@ -57,6 +57,7 @@ export const translations: Record<Language, Record<string, string>> = {
     "sidebar.tools": "Tools",
     "sidebar.approvals": "Approvals",
     "sidebar.todos": "Tasks",
+    "sidebar.teamBoard": "Team board",
     "sidebar.channels": "Channels",
     "sidebar.settings": "Settings",
 
@@ -93,6 +94,14 @@ export const translations: Record<Language, Record<string, string>> = {
     "todos.pending": "To do",
     "todos.inProgress": "In progress",
     "todos.completed": "Done",
+
+    // TeamBoardPanel.tsx
+    "teamBoard.title": "Team board",
+    "teamBoard.empty": "No tasks yet, they show up here once the agent or one of its sub-agents uses team_board.",
+    "teamBoard.open": "Open",
+    "teamBoard.claimed": "Claimed",
+    "teamBoard.done": "Done",
+    "teamBoard.log": "Log",
 
     // BusyIndicator.tsx
     "busy.working": "working",
@@ -380,6 +389,7 @@ export const translations: Record<Language, Record<string, string>> = {
     "sidebar.tools": "Outils",
     "sidebar.approvals": "Approbations",
     "sidebar.todos": "Tâches",
+    "sidebar.teamBoard": "Tableau d'équipe",
     "sidebar.channels": "Canaux",
     "sidebar.settings": "Réglages",
 
@@ -412,6 +422,13 @@ export const translations: Record<Language, Record<string, string>> = {
     "todos.pending": "À faire",
     "todos.inProgress": "En cours",
     "todos.completed": "Terminé",
+
+    "teamBoard.title": "Tableau d'équipe",
+    "teamBoard.empty": "Aucune tâche pour l'instant, elles apparaissent ici quand l'agent ou l'un de ses sous-agents utilise team_board.",
+    "teamBoard.open": "Ouvertes",
+    "teamBoard.claimed": "Prises",
+    "teamBoard.done": "Terminées",
+    "teamBoard.log": "Journal",
 
     "busy.working": "en cours",
     "busy.localModelHint":

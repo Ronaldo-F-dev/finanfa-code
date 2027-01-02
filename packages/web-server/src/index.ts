@@ -1598,6 +1598,10 @@ async function handleConnection(ws: WebSocket, url: string, user: string | undef
     // next todo_write call.
     if (session.todos.list().length > 0) ws.send(JSON.stringify({ type: "todos", todos: session.todos.list() }));
 
+    // Same reasoning as todos above, for the team_board tool's shared state
+    // (see AgentSession.teamBoard).
+    if (!session.teamBoard.isEmpty()) ws.send(JSON.stringify({ type: "team_board", board: session.teamBoard.serialize() }));
+
     let turnInFlight = false;
     // Per-connection, not persisted on the session — reopening a session
     // later should warn again (a fresh reminder is fine there), this is
