@@ -6,7 +6,7 @@ import type { PermissionManager } from "../../permissions/manager.js";
 import type { UIAdapter } from "../../ui/adapter.js";
 import type { SubagentType } from "../../agents/loader.js";
 import type { TeamBoard } from "../../core/team-board.js";
-import { createTeamBoardTool, TEAM_BOARD_TOOL_NAME } from "./team-board.js";
+import { createTeamBoardTool, withBoardNews, TEAM_BOARD_TOOL_NAME } from "./team-board.js";
 import { HOOK_VERIFIER_TYPE } from "../../agents/builtin.js";
 
 export interface TaskToolDeps {
@@ -111,7 +111,14 @@ export function createTaskTool(deps: TaskToolDeps): ToolDefinition<TaskInput> {
       // Read-only hook checks stay out of the board.
       const board = agentType?.name === HOOK_VERIFIER_TYPE.name ? undefined : deps.board;
       const author = `${label}#${++spawned}`;
-      if (board) subTools.register(createTeamBoardTool(board, author));
+      if (board) {
+        subTools.register(createTeamBoardTool(board, author));
+        // Every other tool's result also carries what's new since this
+        // sub-agent last looked — see withBoardNews's own doc comment.
+        for (const tool of subTools.list()) {
+          if (tool.name !== TEAM_BOARD_TOOL_NAME) subTools.replace(withBoardNews(tool, board, author));
+        }
+      }
 
       const systemPrompt = (agentType?.systemPrompt || SUBAGENT_SYSTEM_PROMPT) + (board ? BOARD_PROMPT : "");
       const prompt = board && !board.isEmpty() ? `${input.prompt}\n\nThe team board right now:\n${board.view(author)}` : input.prompt;

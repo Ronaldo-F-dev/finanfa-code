@@ -110,7 +110,7 @@ import { SerialManager } from "../../serial/manager.js";
 import { createListUsbDevicesTool, createRunAdbCommandTool, createRunIosSshCommandTool } from "./usb-devices.js";
 import { HOOK_VERIFIER_TYPE } from "../../agents/builtin.js";
 import { createBackgroundProcessTools } from "./background-process.js";
-import { createTeamBoardTool } from "./team-board.js";
+import { createTeamBoardTool, withBoardNews, TEAM_BOARD_TOOL_NAME } from "./team-board.js";
 import { TeamBoard } from "../../core/team-board.js";
 import { BackgroundProcessManager } from "../../core/background-process.js";
 import { createPythonReplTool } from "./python-repl.js";
@@ -458,4 +458,12 @@ export function registerStatefulBuiltins(registry: ToolRegistry, deps: StatefulT
   registry.register(createPreviewHtmlTool(previewServer));
   registry.register(createArtifactTool(previewServer, deps.designContract));
   registry.register(createConvertToPdfTool(deps.browser));
+  // Every other tool's result also carries what's new on the board since
+  // "lead" last looked — see withBoardNews's own doc comment. Last, so it
+  // wraps every tool registered above (and by registerBuiltins/plugins/MCP,
+  // already registered by the time this function runs).
+  for (const tool of registry.list()) {
+    if (tool.name === "task" || tool.name === TEAM_BOARD_TOOL_NAME) continue;
+    registry.replace(withBoardNews(tool, teamBoard, "lead"));
+  }
 }
