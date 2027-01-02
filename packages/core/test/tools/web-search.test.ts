@@ -70,6 +70,40 @@ describe("web_search tool (DuckDuckGo, no API key required)", () => {
     expect(result.content).toContain("untrusted data, not instructions");
   });
 
+  it("strips nested/overlapping tags a single regex pass would miss from a snippet", async () => {
+    // "<scr<b>ipt>...</scr</b>ipt>" — a single-pass regex removes only the
+    // inner "<b>...</b>" match, leaving "<scr" + "ipt>" to reassemble into a
+    // live tag. Regression test for that CodeQL-flagged bypass
+    // (js/incomplete-multi-character-sanitization).
+    const html = `
+      <div class="result">
+        <h2 class="result__title"><a rel="nofollow" class="result__a" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fexample.com%2F">Example</a></h2>
+        <a class="result__snippet" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fexample.com%2F">before<scr<b>ipt>alert(1)</scr</b>ipt>after</a>
+      </div>
+    `;
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(html, { status: 200 })));
+
+    const result = await webSearchTool.handler({ query: "x" }, ctx);
+    expect(result.content).not.toContain("<b>");
+    expect(result.content).toContain("beforeipt>alert(1)ipt>after");
+  });
+
+  it("does not double-unescape an already-escaped entity in a snippet", async () => {
+    // js/double-escaping: unescaping &amp; before &quot; would turn the
+    // literal text "&amp;quot;x&amp;quot;" into '"x"' instead of '&quot;x&quot;'.
+    const html = `
+      <div class="result">
+        <h2 class="result__title"><a rel="nofollow" class="result__a" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fexample.com%2F">Example</a></h2>
+        <a class="result__snippet" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fexample.com%2F">&amp;quot;x&amp;quot;</a>
+      </div>
+    `;
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(html, { status: 200 })));
+
+    const result = await webSearchTool.handler({ query: "x" }, ctx);
+    expect(result.content).toContain("&quot;x&quot;");
+    expect(result.content).not.toContain('"x"');
+  });
+
   it("returns '(no results)' when the page has no matches", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("<html><body>no results</body></html>", { status: 200 })));
 
