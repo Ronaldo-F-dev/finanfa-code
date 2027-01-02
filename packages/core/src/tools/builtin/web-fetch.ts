@@ -3,6 +3,7 @@ import { wrapUntrustedContent } from "../../core/untrusted-content.js";
 import { truncateOrSpill, TRUNCATE_TINY } from "../../util/truncate.js";
 import { guardedFetch } from "../../util/net-policy.js";
 import { replaceToFixedPoint } from "../../util/strip-html.js";
+import { appendNetworkEgressEvent } from "../../observability/network-audit.js";
 
 interface WebFetchInput {
   url: string;
@@ -60,7 +61,9 @@ export const webFetchTool: ToolDefinition<WebFetchInput> = {
   async handler(input, ctx) {
     let response: Response;
     try {
-      response = await guardedFetch(input.url);
+      response = await guardedFetch(input.url, {}, undefined, (url, check) =>
+        appendNetworkEgressEvent({ sessionId: ctx.sessionId, tool: "web_fetch", url, outcome: check.ok ? "allowed" : "blocked", reason: check.reason }),
+      );
     } catch (err) {
       return { content: err instanceof Error ? err.message : String(err), isError: true };
     }

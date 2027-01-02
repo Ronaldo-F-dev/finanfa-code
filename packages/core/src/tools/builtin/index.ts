@@ -38,6 +38,7 @@ import { createRecallSessionsTool } from "./recall-sessions.js";
 import { embeddingsConfigFromEnv } from "../../core/embeddings.js";
 import { readTracesTool } from "./read-traces.js";
 import { readAuditLogTool } from "./read-audit-log.js";
+import { readNetworkAuditLogTool } from "./read-network-audit-log.js";
 import { createSchedulerTools } from "./scheduler.js";
 import { createSendEmailTool, emailConfigFromEnv } from "./send-email.js";
 import { createSendSlackMessageTool, slackConfigFromEnv } from "./send-slack-message.js";
@@ -260,6 +261,7 @@ export function registerBuiltins(registry: ToolRegistry, opts?: { sandbox?: Sand
   registry.register(createRecallSessionsTool(embeddingsConfigFromEnv()));
   registry.register(readTracesTool);
   registry.register(readAuditLogTool);
+  registry.register(readNetworkAuditLogTool);
   for (const tool of createSchedulerTools()) registry.register(tool);
   registry.register(createSendEmailTool(emailConfigFromEnv()));
   registry.register(createSendSlackMessageTool(slackConfigFromEnv()));

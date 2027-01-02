@@ -29,6 +29,33 @@ independent of both the OpenTelemetry trace file
 session transcript. Read it back with the `read_audit_log` tool, or
 directly with `jq`/`grep` for a compliance review.
 
+## Network egress audit trail
+
+A separate structured log, one JSON line per outbound request, at
+`~/.finanfa-code/audit/network-<date>.jsonl` — every URL `web_fetch` or
+`web_search` has contacted, whether it was allowed or blocked and why
+(net-policy.ts's SSRF guard — see below). Independent of the
+permission-decision audit trail above: it's about *where the agent's
+network-reaching tools went*, not *what was approved*. v1 is audit-only
+— it never blocks anything beyond what the SSRF guard already refuses,
+and is scoped to `web_fetch`/`web_search` (the two tools that reach the
+network with no human in the loop, riskLevel "safe"); `bash`'s own
+network access isn't covered yet — see the sandbox section below for
+the closest existing control. Read it back with `read_network_audit_log`.
+
+## SSRF guard (`web_fetch`/`web_search`)
+
+`web_fetch`'s URL (arbitrary, model-chosen) is validated before every
+request and every redirect hop: http/https only, no embedded credentials,
+and every DNS-resolved address checked against the private/reserved
+ranges (RFC1918, loopback, link-local/cloud-metadata, ...) — closing the
+DNS-rebinding gap a hostname-string check alone would miss. Deliberately
+not applied to `http_request` (riskLevel "ask", a human reviews every
+call, and its documented job is testing a locally-running API — private
+addresses are the point there). `web_search` only ever contacts a fixed,
+hardcoded DuckDuckGo endpoint, never user input, so it has nothing to
+validate.
+
 ## Sandbox (`bash`)
 
 An OS-level sandbox (bubblewrap on Linux — see `packages/core/src/util/sandbox.ts`)

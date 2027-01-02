@@ -1,5 +1,9 @@
-import { describe, expect, it, vi, afterEach } from "vitest";
+import { describe, expect, it, vi, afterEach, beforeEach } from "vitest";
+import { mkdtemp, rm, readFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { webSearchTool } from "../../src/tools/builtin/web-search.js";
+import { networkAuditFilePath } from "../../src/observability/network-audit.js";
 
 const ctx = { cwd: "/tmp", sessionId: "s", signal: new AbortController().signal };
 
@@ -25,8 +29,19 @@ const DDG_HTML_FIXTURE = `
 `;
 
 describe("web_search tool (DuckDuckGo, no API key required)", () => {
-  afterEach(() => {
+  let homeDir: string;
+  let originalHome: string | undefined;
+
+  beforeEach(async () => {
+    homeDir = await mkdtemp(path.join(tmpdir(), "finanfa-web-search-"));
+    originalHome = process.env.HOME;
+    process.env.HOME = homeDir;
+  });
+
+  afterEach(async () => {
     vi.unstubAllGlobals();
+    process.env.HOME = originalHome;
+    await rm(homeDir, { recursive: true, force: true });
   });
 
   it("parses titles, resolved URLs, and snippets out of DuckDuckGo's HTML results", async () => {
@@ -114,5 +129,16 @@ describe("web_search tool (DuckDuckGo, no API key required)", () => {
   it("propagates a clear error on a non-OK response", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("", { status: 503 })));
     await expect(webSearchTool.handler({ query: "x" }, ctx)).rejects.toThrow(/503/);
+  });
+
+  it("records the DuckDuckGo request in the network audit log", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(DDG_HTML_FIXTURE, { status: 200 })));
+
+    await webSearchTool.handler({ query: "playwright typescript" }, ctx);
+
+    const logged = (await readFile(networkAuditFilePath(), "utf-8")).trim().split("\n").map((l) => JSON.parse(l));
+    expect(logged).toHaveLength(1);
+    expect(logged[0]).toMatchObject({ tool: "web_search", outcome: "allowed" });
+    expect(logged[0].url).toContain("html.duckduckgo.com");
   });
 });
