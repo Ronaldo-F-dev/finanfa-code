@@ -1,5 +1,6 @@
 import type { FilePreview, ToolRiskLevel } from "../core/types.js";
 import type { TodoItem } from "../core/todo-store.js";
+import type { TeamBoardState } from "../core/team-board.js";
 
 export interface ToolCallAnnouncement {
   /** The model's own tool_use id for this call — stable for the call's whole lifetime, so an adapter that needs to correlate this announcement with its later ToolResultAnnouncement (e.g. the ACP bridge's tool_call/tool_call_update pair) can, even across concurrent "safe" tool calls. */
@@ -96,5 +97,12 @@ export interface UIAdapter {
    * relying on the writeSystem echo as before.
    */
   writeTodos?(todos: TodoItem[]): void;
+  /**
+   * team_board's tasks/log changed — same optional, structured counterpart
+   * to writeTodos above, for an adapter (the web UI) that wants to render
+   * the shared board live instead of relying only on what each agent's own
+   * tool output says. Falls back silently for every existing adapter.
+   */
+  writeTeamBoard?(board: TeamBoardState): void;
   close(): void;
 }

@@ -47,8 +47,10 @@ export function createTeamBoardTool(board: TeamBoard, author: string): ToolDefin
       required: ["action"],
     },
     describeCall: (input) => `team board: ${input.action}${input.id ? ` ${input.id}` : ""}${input.text ? ` ${input.text.slice(0, 60)}` : ""}`,
-    async handler(input) {
-      return apply(board, author, input);
+    async handler(input, ctx) {
+      const result = apply(board, author, input);
+      if (input.action !== "read") ctx.ui?.writeTeamBoard?.(board.serialize());
+      return result;
     },
   };
 }

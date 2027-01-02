@@ -122,6 +122,7 @@ export function createTaskTool(deps: TaskToolDeps): ToolDefinition<TaskInput> {
         await runTurn(session, deps.provider, ui, subTools, deps.permissions, prompt, undefined, undefined, { subagent: true });
       } finally {
         board?.release(author);
+        if (board) deps.ui.writeTeamBoard?.(board.serialize());
       }
 
       const lastAssistant = [...session.messages].reverse().find((m) => m.role === "assistant");
