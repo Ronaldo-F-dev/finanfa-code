@@ -189,6 +189,7 @@ export async function runHeadlessTurn(
       designContract: designContract.content,
       systemPrompt,
       agentTypes,
+      teamBoard: session.teamBoard,
     });
 
     await runTurn(session, provider, ui, tools, permissions, userText, selectVisionProvider(config), images);

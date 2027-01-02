@@ -1407,7 +1407,7 @@ async function buildTurnContext(
   const { needsAuth } = await connectMcpServers(cwd, mcp, opts.ui);
   for (const def of await mcp.listAllTools()) tools.register(def);
 
-  registerStatefulBuiltins(tools, { provider, permissions, ui: opts.ui, model, cwd, browser, designContract: designContract.content, systemPrompt, agentTypes });
+  registerStatefulBuiltins(tools, { provider, permissions, ui: opts.ui, model, cwd, browser, designContract: designContract.content, systemPrompt, agentTypes, teamBoard: session.teamBoard });
 
   return { session, provider, providerKind, tools, permissions, mcp, browser, config, model, needsAuth };
 }

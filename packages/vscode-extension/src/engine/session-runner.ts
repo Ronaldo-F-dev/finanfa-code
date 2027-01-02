@@ -300,7 +300,7 @@ export async function createSessionRunner(cwd: string, ui: UIAdapter, opts: Crea
   const needsAuthSet = new Set((await connectMcpServers(cwd, mcp, ui)).needsAuth);
   for (const def of await mcp.listAllTools()) tools.register(def);
 
-  registerStatefulBuiltins(tools, { provider, permissions, ui, model, cwd, browser, designContract: designContract.content, systemPrompt, agentTypes });
+  registerStatefulBuiltins(tools, { provider, permissions, ui, model, cwd, browser, designContract: designContract.content, systemPrompt, agentTypes, teamBoard: session.teamBoard });
 
   // Warn once per runner (not once per switch) about a local model's full
   // system-prompt-plus-tool-list overhead — same real, reported crash
