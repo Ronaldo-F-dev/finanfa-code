@@ -107,7 +107,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
   }, []);
 
   useEffect(() => {
-    if (section === "devices" && hasToken) loadDevices();
+    if (section === "devices" && hasToken) void loadDevices();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [section, hasToken]);
 
@@ -170,11 +170,10 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
   async function revokeDevice(id: string) {
     try {
       await authFetch(`/api/devices/${id}`, { method: "DELETE" });
+      await loadDevices();
     } catch {
       setDevicesError(t("settings.devices.networkError"));
-      return;
     }
-    loadDevices();
   }
 
   async function refresh() {
@@ -501,7 +500,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
                     <button
                       className="btn btn-allow"
                       onClick={() => {
-                        startPairing();
+                        void startPairing();
                       }}
                     >
                       {t("settings.devices.startPairing")}
@@ -525,7 +524,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
                         <button
                           className="btn btn-deny"
                           onClick={() => {
-                            revokeDevice(device.id);
+                            void revokeDevice(device.id);
                           }}
                         >
                           {t("settings.devices.revoke")}
