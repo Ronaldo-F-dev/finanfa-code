@@ -7,6 +7,7 @@ import type { NeutralMessage, UsageTotals } from "./types.js";
 import { estimateCostUsd } from "./pricing.js";
 import { EditHistory } from "./edit-history.js";
 import { TodoStore, type TodoItem } from "./todo-store.js";
+import { TeamBoard, type TeamBoardState } from "./team-board.js";
 import { FileFreshnessTracker } from "./file-freshness.js";
 import { collectEnvSecretValues, redactSecrets } from "./redact.js";
 import { jsonFileIn } from "../util/id-file.js";
@@ -65,6 +66,8 @@ export interface SessionFile {
   thinkingBudgetTokens?: number;
   /** The current todo_write checklist (see TodoStore) — persisted so a resumed session's board isn't always empty until the next todo_write call; restored into a fresh TodoStore on resume(). */
   todos?: TodoItem[];
+  /** The team_board tool's shared state (see team-board.ts) — persisted for the same reason as todos above: without it, a resumed session's board loses every task and note a sub-agent (or the lead) left on it, even though the work those record is itself unfinished. Restored into a fresh TeamBoard on resume(). */
+  teamBoard?: TeamBoardState;
   /** Which authenticated web-server user created this session (see web-server/src/auth.ts) — undefined for the CLI/VS Code/ACP entry points, which have no such concept, and for any session created before this field existed. Used to isolate one user's sessions from another's; never enforced by AgentSession itself, only by the web server's own request handlers. */
   ownerUser?: string;
 }
@@ -121,6 +124,7 @@ export class AgentSession {
   readonly costWarnings = new Set<"close" | "unpriced">();
   readonly history = new EditHistory();
   readonly todos = new TodoStore();
+  readonly teamBoard = new TeamBoard();
   readonly fileFreshness = new FileFreshnessTracker();
   /** MCP server names currently excluded from the tool list sent to the model (still connected — /mcp enable brings them back without reconnecting). */
   readonly disabledMcpServers = new Set<string>();
@@ -223,6 +227,7 @@ export class AgentSession {
     session.effortLevel = isEffortLevel(data.effortLevel) ? data.effortLevel : DEFAULT_EFFORT_LEVEL;
     session.thinkingBudgetTokens = data.thinkingBudgetTokens;
     if (data.todos) session.todos.set(data.todos);
+    if (data.teamBoard) session.teamBoard.restore(data.teamBoard);
     session.ownerUser = data.ownerUser;
     return session;
   }
@@ -303,6 +308,11 @@ export class AgentSession {
       }),
       errorLog: data.errorLog?.map((entry) => ({ ...entry, text: redactSecrets(entry.text, denylist) })),
       todos: data.todos?.map((todo) => ({ ...todo, content: redactSecrets(todo.content, denylist) })),
+      teamBoard: data.teamBoard && {
+        ...data.teamBoard,
+        tasks: data.teamBoard.tasks.map((task) => ({ ...task, title: redactSecrets(task.title, denylist) })),
+        entries: data.teamBoard.entries.map((entry) => ({ ...entry, text: redactSecrets(entry.text, denylist) })),
+      },
     };
   }
 
@@ -337,6 +347,7 @@ export class AgentSession {
         effortLevel: this.effortLevel,
         thinkingBudgetTokens: this.thinkingBudgetTokens,
         todos: this.todos.list(),
+        teamBoard: this.teamBoard.serialize(),
         ownerUser: this.ownerUser,
       };
       await writeFile(tmp, JSON.stringify(this.redactSessionFile(data), null, 2), "utf-8");
