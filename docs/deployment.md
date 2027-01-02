@@ -136,11 +136,11 @@ in this way lives in that browser's `localStorage`, not an HttpOnly
 cookie — a deliberate tradeoff (readable by a successful XSS, same
 exposure as most SPAs' client-side sessions; a cookie would need the
 server to set one and the auth middleware to accept it, a real backend
-change), not an oversight. There's no scanner for this QR yet (the Flutter app's camera-based claim flow is a
-later addition); for now, the new device still redeems the code via
-`curl`/`POST /api/pairing/claim` as shown above, or by visiting
-`<server>/?pair=<code>` once a client-side handler for that query param
-exists.
+change), not an oversight. The Flutter app (`apps/`) scans this QR directly
+(Connect screen → "Scanner un code d'appairage" / "Scan a pairing QR code"):
+it reads the server origin and code straight out of the QR payload, calls
+`POST /api/pairing/claim` itself, and saves the resulting connection — no URL
+or code ever typed by hand on the new device.
 
 ## Desktop app packaging
 

@@ -26,7 +26,9 @@ first tagged release.
   Gateway session can vouch for a new device with a short-lived, single-use code, instead of sharing a
   password.
 - Web client: a Settings → Devices panel for the above — paste a session token once, then generate a
-  pairing code shown as a QR. No scanner yet (Flutter app's camera-based claim flow is a later addition).
+  pairing code shown as a QR.
+- Flutter app (`apps/`): a camera-based scanner for the Settings → Devices pairing QR (Connect screen →
+  "Scan a pairing QR code") — reads the server origin and code straight from the QR, no manual entry needed.
 - `read_network_audit_log`: a structured log of every URL `web_fetch`/`web_search` has contacted (allowed or
   blocked, and why) at `~/.finanfa-code/audit/network-<date>.jsonl` — audit-only in this first version, it
   doesn't block anything the existing SSRF guard doesn't already refuse.

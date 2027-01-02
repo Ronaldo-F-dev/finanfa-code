@@ -17,6 +17,14 @@ const Map<String, Map<String, String>> appStrings = {
     'connect.connect': 'Connect',
     'connect.unreachable':
         "Couldn't reach that server. If it's not actually down, this is usually the URL: \"localhost\" only works on the same computer as the server, from a phone, use that computer's LAN IP or a FINANFA_TUNNEL URL instead.",
+    'connect.scanQr': 'Scan a pairing QR code',
+    'qrPairing.title': 'Scan pairing code',
+    'qrPairing.hint':
+        'In the web client, open Settings -> Devices on an already-logged-in browser and generate a code.',
+    'qrPairing.invalidQr':
+        "That QR code isn't a finanfa-code pairing code.",
+    'qrPairing.cameraDenied':
+        'Camera access is required to scan a pairing code.',
     'chat.newChat': 'New chat',
     'chat.emptyState': 'Ask finanfa to read, edit, run, or build something.',
     'chat.suggestion1': 'What files are in this project?',
@@ -180,6 +188,14 @@ const Map<String, Map<String, String>> appStrings = {
     'connect.connect': 'Se connecter',
     'connect.unreachable':
         "Impossible de joindre ce serveur. S'il n'est pas vraiment éteint, c'est généralement l'URL : « localhost » ne fonctionne que sur le même ordinateur que le serveur, depuis un téléphone, utilise l'IP locale de cet ordinateur ou une URL FINANFA_TUNNEL.",
+    'connect.scanQr': 'Scanner un code d\'appairage',
+    'qrPairing.title': 'Scanner le code d\'appairage',
+    'qrPairing.hint':
+        'Dans l\'interface web, ouvre Réglages -> Appareils sur un navigateur déjà connecté et génère un code.',
+    'qrPairing.invalidQr':
+        "Ce QR code n'est pas un code d'appairage finanfa-code.",
+    'qrPairing.cameraDenied':
+        'L\'accès à l\'appareil photo est nécessaire pour scanner un code d\'appairage.',
     'chat.newChat': 'Nouvelle discussion',
     'chat.emptyState': "Demande à finanfa de lire, modifier, exécuter ou construire quelque chose.",
     'chat.suggestion1': 'Quels fichiers y a-t-il dans ce projet ?',
