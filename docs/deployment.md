@@ -126,8 +126,21 @@ Generating and showing the code on an already-authenticated device IS
 the approval — there's no separate admin-confirmation step in this first
 version. `GET /api/devices` lists a user's own paired sessions (id,
 label, expiry — never the token itself); `DELETE /api/devices/:id`
-revokes one. A QR-code UI for this flow (so the new device never has to
-type the code by hand) isn't built yet — this is the backend only.
+revokes one.
+
+The web client (Settings → Devices) now has a UI for this: paste a
+session token once (obtained as above, or via OIDC), generate a code,
+and it's shown as a QR code — encoding this server's own origin with
+`?pair=<code>` — alongside the plain code as a fallback. A token pasted
+in this way lives in that browser's `localStorage`, not an HttpOnly
+cookie — a deliberate tradeoff (readable by a successful XSS, same
+exposure as most SPAs' client-side sessions; a cookie would need the
+server to set one and the auth middleware to accept it, a real backend
+change), not an oversight. There's no scanner for this QR yet (the Flutter app's camera-based claim flow is a
+later addition); for now, the new device still redeems the code via
+`curl`/`POST /api/pairing/claim` as shown above, or by visiting
+`<server>/?pair=<code>` once a client-side handler for that query param
+exists.
 
 ## Desktop app packaging
 

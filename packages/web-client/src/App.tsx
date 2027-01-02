@@ -21,6 +21,12 @@ import { ProjectDetailView, type StartChatOptions } from "./components/ProjectDe
 import { useLanguage } from "./i18n/LanguageContext";
 import { readViewFromUrl, readActiveProjectIdFromUrl, readActiveSessionIdFromUrl, buildUrlSearch, type View } from "./urlState";
 import { Icon } from "./components/Icon";
+import { consumeTokenFromUrlHash } from "./auth/token";
+
+// Runs once, at module load, before anything else reads the URL — picks
+// up a token an OIDC login or a claimed pairing code may have left in
+// the URL fragment (see auth/token.ts) and strips it from the address bar.
+consumeTokenFromUrlHash();
 
 const IMAGE_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"];
 

@@ -13,6 +13,7 @@
     "highlight.js": "^11.13.0",
     "lucide-react": "^1.96.0",
     "marked": "^18.0.14",
+    "qrcode-generator": "^2.0.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "simple-icons": "^16.42.0"
