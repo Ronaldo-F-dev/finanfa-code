@@ -23,6 +23,8 @@ first tagged release.
   starting empty again — persisted the same way as `todo_write`'s checklist.
 - Web client: a Team board panel (Sidebar, next to Tasks) shows `team_board`'s tasks and log live, the
   same way the Tasks panel already mirrors `todo_write`.
+- `team_board` news (someone else claimed, finished or noted something) now surfaces on an agent's very
+  next tool call, whatever that tool is, instead of only when it calls `team_board` itself to check.
 
 ### Added
 
