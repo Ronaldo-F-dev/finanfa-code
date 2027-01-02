@@ -93,6 +93,7 @@ import { parseWebUsers, authenticateBearerToken, authenticateWebSocketRequest } 
 import { SessionTokenStore, defaultSessionStorePath } from "./session-token-store.js";
 import { loadUserStore, createUser, verifyUserPassword } from "./user-store.js";
 import { LoginRateLimiter } from "./login-rate-limiter.js";
+import { PairingStore } from "./pairing-store.js";
 import { createRequestLimiter } from "./rate-limit.js";
 import { oidcConfigFromEnv, discoverOidcEndpoints, buildAuthorizationUrl, exchangeCodeForToken, fetchOidcUserInfo, OidcStateStore } from "./oidc.js";
 
@@ -315,6 +316,44 @@ app.post("/api/auth/users", async (req, res) => {
   res.json({ ok: true });
 });
 
+// Device pairing — lets an already-logged-in browser vouch for a new
+// device (a phone scanning a QR code, in a later PR) without it ever
+// typing a password. /api/pairing/start is registered after the gateway
+// auth gate below (it needs req.user); /api/pairing/claim is here,
+// before the gate, same reasoning as /api/auth/login: the device
+// redeeming a code has no token yet. The code itself is the only secret
+// — generating and displaying it on an already-authenticated device IS
+// the approval, so there's no separate admin-approval step in this
+// first version.
+const PAIRING = new PairingStore();
+const PAIRING_RATE_LIMIT_USER = "__pairing__"; // a fixed key, not a real username — LoginRateLimiter limits per (ip, key), and every claim attempt uses a different code, so keying by ip+code would let an attacker retry forever with a fresh fake code each time.
+
+app.post("/api/pairing/claim", async (req, res) => {
+  if (!GATEWAY_ENABLED) {
+    res.status(400).json({ error: "Gateway auth isn't enabled (no FINANFA_WEB_USERS/FINANFA_WEB_ACCOUNTS/OIDC), so there's no account to pair a device to." });
+    return;
+  }
+  const { code, label } = req.body as { code?: string; label?: string };
+  if (!code) {
+    res.status(400).json({ error: "code is required." });
+    return;
+  }
+  LOGIN_RATE_LIMITER.pruneExpired();
+  const retryAfterMs = LOGIN_RATE_LIMITER.retryAfterMs(req.ip ?? "unknown", PAIRING_RATE_LIMIT_USER);
+  if (retryAfterMs > 0) {
+    res.status(429).set("Retry-After", String(Math.ceil(retryAfterMs / 1000))).json({ error: "Too many attempts. Try again later." });
+    return;
+  }
+  const user = PAIRING.claim(code);
+  if (!user) {
+    LOGIN_RATE_LIMITER.recordFailure(req.ip ?? "unknown", PAIRING_RATE_LIMIT_USER);
+    res.status(401).json({ error: "Invalid or expired pairing code." });
+    return;
+  }
+  LOGIN_RATE_LIMITER.recordSuccess(req.ip ?? "unknown", PAIRING_RATE_LIMIT_USER);
+  res.json({ token: await AUTH_SESSIONS.issue(user, label?.trim().slice(0, 80) || undefined), user });
+});
+
 // Real OIDC-based SSO ("log in with Google/Okta/any OIDC provider")
 // alongside password accounts and static tokens — see oidc.ts for the
 // actual protocol. Both routes are deliberately before the auth gate
@@ -385,6 +424,39 @@ if (GATEWAY_ENABLED) {
     next();
   });
 }
+
+// The rest of device pairing — these need req.user, so they sit behind
+// the gate above (see /api/pairing/claim, registered earlier, for why
+// that one route doesn't).
+app.post("/api/pairing/start", (req, res) => {
+  if (!req.user) {
+    res.status(400).json({ error: "Gateway auth isn't enabled, so there's no logged-in account to pair a device to." });
+    return;
+  }
+  const { code, expiresAt } = PAIRING.start(req.user);
+  res.json({ code, expiresAt });
+});
+
+app.get("/api/devices", (req, res) => {
+  if (!req.user) {
+    res.json({ devices: [] });
+    return;
+  }
+  res.json({ devices: AUTH_SESSIONS.list(req.user) });
+});
+
+app.delete("/api/devices/:id", async (req, res) => {
+  if (!req.user) {
+    res.status(400).json({ error: "Gateway auth isn't enabled, so there are no devices to revoke." });
+    return;
+  }
+  const revoked = await AUTH_SESSIONS.revokeById(req.user, req.params.id);
+  if (!revoked) {
+    res.status(404).json({ error: "No such paired device." });
+    return;
+  }
+  res.json({ ok: true });
+});
 
 // Channel credentials (bot tokens, signing secrets) are read and WRITTEN here, so these routes must
 // sit behind the gate above — registered before it, anyone could overwrite a channel's token and take

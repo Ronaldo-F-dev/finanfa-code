@@ -19,7 +19,11 @@ import os from "node:os";
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 
 interface SessionEntry {
+  /** Opaque, distinct from the token itself — lets a "devices" listing (see list()) name a session without ever exposing the bearer token that authenticates it. */
+  id: string;
   user: string;
+  /** Set when this session was issued via device pairing (see pairing-store.ts) — a human-chosen name like "Ronaldo's iPhone", shown in a devices list. Undefined for a plain username/password or OIDC login. */
+  label?: string;
   expiresAt: number;
 }
 
@@ -27,7 +31,7 @@ export function defaultSessionStorePath(): string {
   return path.join(os.homedir(), ".finanfa-code", "web-sessions.json");
 }
 
-type PersistedSessions = Record<string, SessionEntry>;
+type PersistedSessions = Record<string, Partial<SessionEntry> & Pick<SessionEntry, "user" | "expiresAt">>;
 
 async function loadPersistedSessions(filePath: string): Promise<PersistedSessions> {
   try {
@@ -56,7 +60,8 @@ export class SessionTokenStore {
     const persisted = await loadPersistedSessions(this.filePath);
     const now = Date.now();
     for (const [token, entry] of Object.entries(persisted)) {
-      if (entry.expiresAt > now) this.sessions.set(token, entry);
+      // id is backfilled for a session file written before pairing existed — every entry from here on has one.
+      if (entry.expiresAt > now) this.sessions.set(token, { id: entry.id ?? randomBytes(16).toString("hex"), user: entry.user, label: entry.label, expiresAt: entry.expiresAt });
     }
   }
 
@@ -65,9 +70,10 @@ export class SessionTokenStore {
     await savePersistedSessions(this.filePath, Object.fromEntries(this.sessions));
   }
 
-  async issue(user: string): Promise<string> {
+  async issue(user: string, label?: string): Promise<string> {
     const token = randomBytes(32).toString("hex");
-    this.sessions.set(token, { user, expiresAt: Date.now() + SESSION_TTL_MS });
+    const id = randomBytes(16).toString("hex");
+    this.sessions.set(token, { id, user, label, expiresAt: Date.now() + SESSION_TTL_MS });
     await this.persist();
     return token;
   }
@@ -86,5 +92,27 @@ export class SessionTokenStore {
   async revoke(token: string): Promise<void> {
     this.sessions.delete(token);
     await this.persist();
+  }
+
+  /** Lists a user's own unexpired sessions for a "paired devices" UI — never exposes the bearer token itself, only the opaque id a caller can pass back to revokeById. */
+  list(user: string): Array<{ id: string; label?: string; expiresAt: number }> {
+    const now = Date.now();
+    const result: Array<{ id: string; label?: string; expiresAt: number }> = [];
+    for (const entry of this.sessions.values()) {
+      if (entry.user === user && entry.expiresAt > now) result.push({ id: entry.id, label: entry.label, expiresAt: entry.expiresAt });
+    }
+    return result;
+  }
+
+  /** Revokes a session by its opaque id rather than its token, scoped to `user` so one account can never revoke another's session. Returns whether a matching session was found. */
+  async revokeById(user: string, id: string): Promise<boolean> {
+    for (const [token, entry] of this.sessions) {
+      if (entry.id === id && entry.user === user) {
+        this.sessions.delete(token);
+        await this.persist();
+        return true;
+      }
+    }
+    return false;
   }
 }
