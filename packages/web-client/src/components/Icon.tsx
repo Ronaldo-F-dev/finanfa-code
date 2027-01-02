@@ -1,4 +1,4 @@
-import { Brain, FilePen, Terminal, Cpu, FolderOpen, Globe, Image as ImageIcon, ListChecks, Paperclip, Plug, Radio, Search, Settings, ShieldCheck, Smartphone, SquarePen, Wrench, type LucideIcon } from "lucide-react";
+import { Brain, FilePen, Terminal, Cpu, FolderOpen, Globe, Image as ImageIcon, ListChecks, Paperclip, Plug, Radio, Search, Settings, ShieldCheck, Smartphone, SquarePen, Users, Wrench, type LucideIcon } from "lucide-react";
 
 /** The app's navigation icons, one consistent set instead of a mix of emoji (which render at different sizes and styles per platform). */
 const ICONS = {
@@ -10,6 +10,7 @@ const ICONS = {
   tools: Wrench,
   approvals: ShieldCheck,
   tasks: ListChecks,
+  teamBoard: Users,
   channels: Radio,
   settings: Settings,
   web: Globe,

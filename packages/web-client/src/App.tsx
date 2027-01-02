@@ -15,6 +15,7 @@ import { ModelsPanel } from "./components/ModelsPanel";
 import { ToolsPanel } from "./components/ToolsPanel";
 import { ApprovalsPanel } from "./components/ApprovalsPanel";
 import { TodoPanel } from "./components/TodoPanel";
+import { TeamBoardPanel } from "./components/TeamBoardPanel";
 import { ChannelsPanel } from "./components/ChannelsPanel";
 import { ProjectsListView } from "./components/ProjectsListView";
 import { ProjectDetailView, type StartChatOptions } from "./components/ProjectDetailView";
@@ -73,6 +74,7 @@ export default function App() {
   const [toolsOpen, setToolsOpen] = useState(false);
   const [approvalsOpen, setApprovalsOpen] = useState(false);
   const [todosOpen, setTodosOpen] = useState(false);
+  const [teamBoardOpen, setTeamBoardOpen] = useState(false);
   const [channelsOpen, setChannelsOpen] = useState(false);
   const [sidebarRefreshToken, setSidebarRefreshToken] = useState(0);
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -138,6 +140,7 @@ export default function App() {
     mcpLoaded,
     toolsStatus,
     todos,
+    teamBoard,
     modelUnavailable,
     effortNeedsDownload,
     approvals,
@@ -398,6 +401,10 @@ export default function App() {
           setTodosOpen(true);
           setSidebarOpen(false);
         }}
+        onOpenTeamBoard={() => {
+          setTeamBoardOpen(true);
+          setSidebarOpen(false);
+        }}
         onOpenChannels={() => {
           setChannelsOpen(true);
           setSidebarOpen(false);
@@ -608,6 +615,7 @@ export default function App() {
         <ToolsPanel tools={toolsStatus} connected={connected} onClose={() => setToolsOpen(false)} onToggle={setToolEnabled} onRefresh={requestToolsStatus} />
       )}
       {todosOpen && <TodoPanel todos={todos} onClose={() => setTodosOpen(false)} />}
+      {teamBoardOpen && teamBoard && <TeamBoardPanel board={teamBoard} onClose={() => setTeamBoardOpen(false)} />}
       {channelsOpen && <ChannelsPanel onClose={() => setChannelsOpen(false)} />}
     </div>
   );

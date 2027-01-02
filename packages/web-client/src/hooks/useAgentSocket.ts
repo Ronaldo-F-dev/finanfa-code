@@ -100,6 +100,25 @@ export interface TodoItem {
   status: TodoStatus;
 }
 
+export interface TeamBoardTask {
+  id: number;
+  title: string;
+  status: "open" | "claimed" | "done";
+  owner?: string;
+}
+
+export interface TeamBoardEntry {
+  seq: number;
+  author: string;
+  text: string;
+}
+
+export interface TeamBoardState {
+  tasks: TeamBoardTask[];
+  entries: TeamBoardEntry[];
+  seq: number;
+}
+
 let nextId = 1;
 const uid = () => String(nextId++);
 
@@ -135,6 +154,7 @@ export function useAgentSocket(
   const [modelUnavailable, setModelUnavailable] = useState<ModelUnavailable | null>(null);
   const [effortNeedsDownload, setEffortNeedsDownload] = useState<EffortNeedsDownload | null>(null);
   const [todos, setTodos] = useState<TodoItem[]>([]);
+  const [teamBoard, setTeamBoard] = useState<TeamBoardState | null>(null);
   const [resumeToken, setResumeToken] = useState(0);
   const [approvals, setApprovals] = useState<ApprovalSettings>({ settings: {}, forbidden: false, categories: [] });
   // clientId of a user message -> the server's restore point number for it. Server-side these live in memory only,
@@ -169,6 +189,7 @@ export function useAgentSocket(
     setMcpLoaded(false);
     setModelUnavailable(null);
     setTodos([]);
+    setTeamBoard(null);
     streamingIdRef.current = null;
     thinkingIdRef.current = null;
     hadTitleRef.current = false;
@@ -265,6 +286,9 @@ export function useAgentSocket(
           break;
         case "todos":
           setTodos(msg.todos);
+          break;
+        case "team_board":
+          setTeamBoard(msg.board);
           break;
         case "busy":
           setBusy({ active: msg.busy, label: msg.label });
@@ -396,6 +420,7 @@ export function useAgentSocket(
     modelUnavailable,
     effortNeedsDownload,
     todos,
+    teamBoard,
     approvals,
     setAutoApprove,
     restorePoints,

@@ -501,6 +501,35 @@ body {
   padding: 4px;
 }
 
+.team-board-owner {
+  color: var(--text-muted);
+  font-size: 12px;
+  margin-top: 2px;
+}
+.team-board-log {
+  margin-top: 14px;
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 200px;
+  overflow-y: auto;
+}
+.team-board-log-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.team-board-log-entry {
+  font-size: 13px;
+  color: var(--text);
+}
+.team-board-log-author {
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
 .docker-models-search-row {
   display: flex;
   gap: 8px;

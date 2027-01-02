@@ -24,6 +24,7 @@ export function Sidebar({
   onOpenTools,
   onOpenApprovals,
   onOpenTodos,
+  onOpenTeamBoard,
   onOpenChannels,
 }: {
   activeSessionId: string | undefined;
@@ -41,6 +42,7 @@ export function Sidebar({
   onOpenTools: () => void;
   onOpenApprovals: () => void;
   onOpenTodos: () => void;
+  onOpenTeamBoard: () => void;
   onOpenChannels: () => void;
 }) {
   const { t } = useLanguage();
@@ -112,6 +114,10 @@ export function Sidebar({
         <button className="sidebar-settings" onClick={onOpenTodos}>
           <Icon name="tasks" />
           <span>{t("sidebar.todos")}</span>
+        </button>
+        <button className="sidebar-settings" onClick={onOpenTeamBoard}>
+          <Icon name="teamBoard" />
+          <span>{t("sidebar.teamBoard")}</span>
         </button>
         <button className="sidebar-settings" onClick={onOpenChannels}>
           <Icon name="channels" />
