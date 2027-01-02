@@ -1,4 +1,4 @@
-import { Brain, FilePen, Terminal, Cpu, FolderOpen, Globe, Image as ImageIcon, ListChecks, Paperclip, Plug, Radio, Search, Settings, ShieldCheck, SquarePen, Wrench, type LucideIcon } from "lucide-react";
+import { Brain, FilePen, Terminal, Cpu, FolderOpen, Globe, Image as ImageIcon, ListChecks, Paperclip, Plug, Radio, Search, Settings, ShieldCheck, Smartphone, SquarePen, Wrench, type LucideIcon } from "lucide-react";
 
 /** The app's navigation icons, one consistent set instead of a mix of emoji (which render at different sizes and styles per platform). */
 const ICONS = {
@@ -18,6 +18,7 @@ const ICONS = {
   attach: Paperclip,
   edits: FilePen,
   terminal: Terminal,
+  devices: Smartphone,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof ICONS;

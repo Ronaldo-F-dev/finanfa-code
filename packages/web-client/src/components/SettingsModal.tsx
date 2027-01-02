@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
+import qrcode from "qrcode-generator";
 import { useLanguage } from "../i18n/LanguageContext";
 import { Icon, type IconName } from "./Icon";
+import { authFetch, getAuthToken, setAuthToken } from "../auth/token";
 
 interface ConfigShape {
   provider?: string;
@@ -25,13 +27,20 @@ const CLOUD_KEYS = [
   { configKey: "xaiApiKey", name: "Grok (xAI)", placeholder: "xai-…" },
   { configKey: "geminiApiKey", name: "Gemini (Google)", placeholder: "AIza…" },
 ] as const;
-type Section = "general" | "models" | "vision";
+type Section = "general" | "models" | "vision" | "devices";
 
 const SECTIONS: { id: Section; labelKey: string; icon: IconName }[] = [
   { id: "general", labelKey: "settings.nav.general", icon: "settings" },
   { id: "models", labelKey: "settings.nav.models", icon: "models" },
   { id: "vision", labelKey: "settings.nav.vision", icon: "image" },
+  { id: "devices", labelKey: "settings.nav.devices", icon: "devices" },
 ];
+
+interface PairedDevice {
+  id: string;
+  label?: string;
+  expiresAt: number;
+}
 
 const VISION_FIELDS = [
   { key: "visionProvider", labelKey: "settings.vision.provider" },
@@ -86,11 +95,74 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
   const [visionDraft, setVisionDraft] = useState<Partial<ConfigShape>>({});
   const [status, setStatus] = useState<string | null>(null);
   const [theme, setTheme] = useState<Theme>(getStoredTheme());
+  const [hasToken, setHasToken] = useState(() => Boolean(getAuthToken()));
+  const [tokenDraft, setTokenDraft] = useState("");
+  const [devices, setDevices] = useState<PairedDevice[]>([]);
+  const [devicesError, setDevicesError] = useState<string | null>(null);
+  const [pairing, setPairing] = useState<{ code: string; expiresAt: number; qrDataUrl: string } | null>(null);
 
   useEffect(() => {
     refresh();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (section === "devices" && hasToken) loadDevices();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [section, hasToken]);
+
+  /** A 401 here always means the stored token is gone (revoked elsewhere, expired, or never valid) — clearing it locally and asking for a fresh one is the only useful response, there's nothing to retry. */
+  async function loadDevices() {
+    const res = await authFetch("/api/devices");
+    if (res.status === 401) {
+      setAuthToken(null);
+      setHasToken(false);
+      setDevicesError(t("settings.devices.tokenInvalid"));
+      return;
+    }
+    const data = (await res.json()) as { devices: PairedDevice[] };
+    setDevices(data.devices);
+    setDevicesError(null);
+  }
+
+  function saveToken() {
+    if (!tokenDraft.trim()) return;
+    setAuthToken(tokenDraft.trim());
+    setTokenDraft("");
+    setHasToken(true);
+  }
+
+  function signOut() {
+    setAuthToken(null);
+    setHasToken(false);
+    setDevices([]);
+    setPairing(null);
+  }
+
+  async function startPairing() {
+    setPairing(null);
+    const res = await authFetch("/api/pairing/start", { method: "POST" });
+    if (res.status === 401) {
+      setAuthToken(null);
+      setHasToken(false);
+      setDevicesError(t("settings.devices.tokenInvalid"));
+      return;
+    }
+    const data = (await res.json()) as { code: string; expiresAt: number };
+    // The QR encodes a URL (this server's own origin + the code as a
+    // `?pair=` query param) rather than the bare code, so a phone's
+    // camera app can open it directly — a future client-side flow can
+    // special-case `?pair=` to auto-fill the code and claim it itself.
+    const qr = qrcode(0, "M");
+    qr.addData(`${location.origin}${location.pathname}?pair=${data.code}`);
+    qr.make();
+    setPairing({ code: data.code, expiresAt: data.expiresAt, qrDataUrl: qr.createDataURL(6, 8) });
+  }
+
+  async function revokeDevice(id: string) {
+    await authFetch(`/api/devices/${id}`, { method: "DELETE" });
+    loadDevices();
+  }
 
   async function refresh() {
     const res = await fetch("/api/config");
@@ -384,6 +456,65 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
                 <button className="btn btn-allow" onClick={saveVision}>
                   {t("settings.saveVisionRouting")}
                 </button>
+              </div>
+            )}
+
+            {section === "devices" && (
+              <div className="provider-card">
+                <p className="settings-hint">{t("settings.devices.hint")}</p>
+
+                {!hasToken && (
+                  <>
+                    <p className="settings-hint">{t("settings.devices.noToken")}</p>
+                    <div className="provider-card-row">
+                      <input
+                        type="password"
+                        placeholder={t("settings.devices.tokenPlaceholder")}
+                        value={tokenDraft}
+                        onChange={(e) => setTokenDraft(e.target.value)}
+                        onKeyDown={(e) => e.key === "Enter" && saveToken()}
+                      />
+                      <button className="btn btn-allow" onClick={saveToken} disabled={!tokenDraft.trim()}>
+                        {t("settings.save")}
+                      </button>
+                    </div>
+                  </>
+                )}
+
+                {hasToken && (
+                  <>
+                    {devicesError && <p className="settings-hint">{devicesError}</p>}
+
+                    <button className="btn btn-allow" onClick={startPairing}>
+                      {t("settings.devices.startPairing")}
+                    </button>
+
+                    {pairing && (
+                      <div className="provider-card-row" style={{ flexDirection: "column", alignItems: "flex-start" }}>
+                        <img src={pairing.qrDataUrl} alt={t("settings.devices.qrAlt")} width={160} height={160} />
+                        <p className="settings-hint">{t("settings.devices.codeLabel", { code: pairing.code })}</p>
+                        <p className="settings-hint">{t("settings.devices.expiresHint")}</p>
+                      </div>
+                    )}
+
+                    <p className="settings-row-title">{t("settings.devices.listTitle")}</p>
+                    {devices.length === 0 && <p className="settings-hint">{t("settings.devices.empty")}</p>}
+                    {devices.map((device) => (
+                      <div className="settings-row" key={device.id}>
+                        <div className="settings-row-text">
+                          <div className="settings-row-title">{device.label ?? t("settings.devices.unnamed")}</div>
+                        </div>
+                        <button className="btn btn-deny" onClick={() => revokeDevice(device.id)}>
+                          {t("settings.devices.revoke")}
+                        </button>
+                      </div>
+                    ))}
+
+                    <button className="btn btn-ghost" onClick={signOut}>
+                      {t("settings.devices.signOut")}
+                    </button>
+                  </>
+                )}
               </div>
             )}
 

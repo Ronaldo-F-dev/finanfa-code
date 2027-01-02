@@ -24,7 +24,9 @@ first tagged release.
 
 - Device pairing (`POST /api/pairing/start`/`claim`, `GET`/`DELETE /api/devices`): an already-logged-in
   Gateway session can vouch for a new device with a short-lived, single-use code, instead of sharing a
-  password. Backend only in this first version — no QR-code UI yet.
+  password.
+- Web client: a Settings → Devices panel for the above — paste a session token once, then generate a
+  pairing code shown as a QR. No scanner yet (Flutter app's camera-based claim flow is a later addition).
 - `read_network_audit_log`: a structured log of every URL `web_fetch`/`web_search` has contacted (allowed or
   blocked, and why) at `~/.finanfa-code/audit/network-<date>.jsonl` — audit-only in this first version, it
   doesn't block anything the existing SSRF guard doesn't already refuse.
