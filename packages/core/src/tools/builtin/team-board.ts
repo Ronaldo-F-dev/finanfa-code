@@ -54,3 +54,22 @@ export function createTeamBoardTool(board: TeamBoard, author: string): ToolDefin
     },
   };
 }
+
+/**
+ * Wraps any other tool so its result also carries what's new on the board
+ * since `author` last looked — a real push instead of only finding out by
+ * calling team_board itself. An agent doing unrelated work (editing files,
+ * running bash) still gets told the moment someone else claims, finishes or
+ * notes something, on whichever tool call happens to come next.
+ */
+export function withBoardNews(tool: ToolDefinition, board: TeamBoard, author: string): ToolDefinition {
+  return {
+    ...tool,
+    async handler(input, ctx) {
+      const result = await tool.handler(input, ctx);
+      const news = board.news(author);
+      if (news.length === 0) return result;
+      return { ...result, content: `${result.content}\n\nNew on the board:\n${news.join("\n")}` };
+    },
+  };
+}
