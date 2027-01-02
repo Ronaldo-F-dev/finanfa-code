@@ -164,6 +164,21 @@ class FinanfaApiClient {
     (json) => json['token'] as String,
   );
 
+  /// Redeems a short-lived, single-use pairing code (from the web client's
+  /// Settings -> Devices panel, typically scanned as a QR — see
+  /// qr_pairing_screen.dart) for a real session token, on whichever
+  /// already-logged-in account generated it — no password ever typed on
+  /// this device. Throws FinanfaApiException(401, ...) for an invalid,
+  /// expired, or already-claimed code, same as the server reports it.
+  Future<({String token, String user})> claimPairing(
+    String code, {
+    String? label,
+  }) => _post(
+    '/api/pairing/claim',
+    {'code': code, 'label': ?label},
+    (json) => (token: json['token'] as String, user: json['user'] as String),
+  );
+
   /// Real, masked config values (secrets come back as e.g. "sk-a****xyz",
   /// never the plain value — same masking the web UI's own SettingsModal
   /// relies on) plus the saved multi-key pool, also masked.
