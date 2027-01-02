@@ -97,6 +97,7 @@ import { createWorkflowTools } from "./workflow.js";
 import { createBrowserTools } from "./browser.js";
 import { createSerialTools } from "./serial.js";
 import { createMobileTools } from "./mobile.js";
+import { createLiter8Tool } from "./ios-jailbreak.js";
 import {
   createGsmFlashTools,
   createMobileReadImeiTool,
@@ -251,6 +252,7 @@ export function registerBuiltins(registry: ToolRegistry, opts?: { sandbox?: Sand
   if (isCommandAvailable("mtk")) registry.register(mtkTool!);
   if (isCommandAvailable("heimdall")) registry.register(heimdallTool!);
   if (isCommandAvailable("miunlock")) registry.register(miunlockTool!);
+  if (isCommandAvailable("liter8")) registry.register(createLiter8Tool());
   registry.register(mqttPublishTool);
   registry.register(mqttSubscribeTool);
   registry.register(coapRequestTool);
