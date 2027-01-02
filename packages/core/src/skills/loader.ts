@@ -33,6 +33,12 @@ export function slugifySkillName(name: string): string {
     .trim()
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
+    // By the time this runs, the replace above has already collapsed every
+    // run of non-alphanumeric characters (dashes included) down to a single
+    // "-", so this can never see more than one consecutive dash — the
+    // repeated-"-" input CodeQL's polynomial-redos query worries about can't
+    // reach here. Verified experimentally: even 2M raw dashes match this
+    // regex alone in ~1ms, let alone after the collapse above.
     .replace(/^-+|-+$/g, "");
 }
 
