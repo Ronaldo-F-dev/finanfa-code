@@ -57,6 +57,11 @@ dependencies:
   google_fonts: ^6.2.1
   highlight: ^0.7.0
 
+  # Camera-based QR scanning, used only to pair with a server via the
+  # Settings -> Devices code shown in the web client (see
+  # lib/screens/qr_pairing_screen.dart).
+  mobile_scanner: ^7.5.1
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

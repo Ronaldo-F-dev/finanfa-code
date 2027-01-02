@@ -8,6 +8,13 @@
          fixed domain to scope a network-security-config to: the address is
          whatever the user typed on the connect screen). -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Used only to scan a pairing QR code (Settings -> Devices in the web
+         client generates it) — not required, so a camera-less device (an
+         emulator, a Chromebook) still installs and runs fine; that device
+         just can't use the scan-to-pair flow, same as it already can't use
+         speech_to_text's microphone-dependent feature. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
     <application
         android:label="Finanfa"
         android:name="${applicationName}"

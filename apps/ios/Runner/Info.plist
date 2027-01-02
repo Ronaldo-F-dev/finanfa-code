@@ -36,7 +36,7 @@
 		<true/>
 	</dict>
 	<key>NSCameraUsageDescription</key>
-	<string>Finanfa peut utiliser l'appareil photo pour joindre une image à la conversation.</string>
+	<string>Finanfa peut utiliser l'appareil photo pour joindre une image à la conversation ou scanner un code d'appairage.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Finanfa peut accéder à tes photos pour joindre une image à la conversation.</string>
 	<key>NSMicrophoneUsageDescription</key>
