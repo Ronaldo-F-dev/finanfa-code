@@ -1,4 +1,6 @@
 import { describe, expect, it, vi, afterEach } from "vitest";
+import { readFile } from "node:fs/promises";
+import { useTempHome } from "../helpers/temp-home.js";
 
 // web_fetch now runs every URL through net-policy's SSRF guard, which
 // resolves DNS for real before allowing a fetch through — mocked here so
@@ -10,10 +12,13 @@ vi.mock("node:dns/promises", () => ({
 }));
 
 const { webFetchTool } = await import("../../src/tools/builtin/web-fetch.js");
+const { networkAuditFilePath } = await import("../../src/observability/network-audit.js");
 
 const ctx = { cwd: "/tmp", sessionId: "s", signal: new AbortController().signal };
 
 describe("web_fetch tool", () => {
+  useTempHome();
+
   afterEach(() => {
     vi.unstubAllGlobals();
   });
@@ -146,6 +151,24 @@ describe("web_fetch tool", () => {
     expect(result.isError).toBe(true);
     expect(result.content).toContain("private/internal");
     expect(fetchMock).not.toHaveBeenCalled();
+
+    const logged = (await readFile(networkAuditFilePath(), "utf-8")).trim().split("\n").map((l) => JSON.parse(l));
+    expect(logged).toHaveLength(1);
+    expect(logged[0]).toMatchObject({ tool: "web_fetch", outcome: "blocked" });
+    expect(logged[0].reason).toContain("private/internal");
+  });
+
+  it("records an allowed fetch in the network audit log", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(new Response("hello", { status: 200, headers: { "content-type": "text/plain" } })),
+    );
+
+    await webFetchTool.handler({ url: "https://example.com/data.json" }, ctx);
+
+    const logged = (await readFile(networkAuditFilePath(), "utf-8")).trim().split("\n").map((l) => JSON.parse(l));
+    expect(logged).toHaveLength(1);
+    expect(logged[0]).toMatchObject({ tool: "web_fetch", outcome: "allowed", url: "https://example.com/data.json" });
   });
 
   it("returns a clear error on a non-OK response instead of throwing", async () => {

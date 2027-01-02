@@ -1,5 +1,8 @@
 import { describe, expect, it, vi, afterEach } from "vitest";
+import { readFile } from "node:fs/promises";
 import { webSearchTool } from "../../src/tools/builtin/web-search.js";
+import { networkAuditFilePath } from "../../src/observability/network-audit.js";
+import { useTempHome } from "../helpers/temp-home.js";
 
 const ctx = { cwd: "/tmp", sessionId: "s", signal: new AbortController().signal };
 
@@ -25,6 +28,8 @@ const DDG_HTML_FIXTURE = `
 `;
 
 describe("web_search tool (DuckDuckGo, no API key required)", () => {
+  useTempHome();
+
   afterEach(() => {
     vi.unstubAllGlobals();
   });
@@ -114,5 +119,16 @@ describe("web_search tool (DuckDuckGo, no API key required)", () => {
   it("propagates a clear error on a non-OK response", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("", { status: 503 })));
     await expect(webSearchTool.handler({ query: "x" }, ctx)).rejects.toThrow(/503/);
+  });
+
+  it("records the DuckDuckGo request in the network audit log", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(DDG_HTML_FIXTURE, { status: 200 })));
+
+    await webSearchTool.handler({ query: "playwright typescript" }, ctx);
+
+    const logged = (await readFile(networkAuditFilePath(), "utf-8")).trim().split("\n").map((l) => JSON.parse(l));
+    expect(logged).toHaveLength(1);
+    expect(logged[0]).toMatchObject({ tool: "web_search", outcome: "allowed" });
+    expect(logged[0].url).toContain("html.duckduckgo.com");
   });
 });

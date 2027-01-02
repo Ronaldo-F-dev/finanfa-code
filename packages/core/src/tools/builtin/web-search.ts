@@ -1,6 +1,7 @@
 import type { ToolDefinition } from "../../core/types.js";
 import { wrapUntrustedContent } from "../../core/untrusted-content.js";
 import { replaceToFixedPoint } from "../../util/strip-html.js";
+import { appendNetworkEgressEvent } from "../../observability/network-audit.js";
 
 interface WebSearchInput {
   query: string;
@@ -62,9 +63,14 @@ function extractResults(html: string, count: number): SearchResult[] {
   return links.map((link, i) => ({ ...link, snippet: snippets[i] ?? "" }));
 }
 
-async function duckDuckGoSearch(query: string, count: number): Promise<string> {
+async function duckDuckGoSearch(query: string, count: number, sessionId: string): Promise<string> {
   const url = new URL(DDG_HTML_ENDPOINT);
   url.searchParams.set("q", query);
+
+  // DDG_HTML_ENDPOINT is a fixed constant, never user input, so there's no
+  // SSRF surface here to guard against (unlike web_fetch's arbitrary
+  // input.url) — this just records that the agent reached out to it.
+  appendNetworkEgressEvent({ sessionId, tool: "web_search", url: url.href, outcome: "allowed" });
 
   const response = await fetch(url, { headers: { "User-Agent": USER_AGENT } });
   if (!response.ok) {
@@ -92,9 +98,9 @@ export const webSearchTool: ToolDefinition<WebSearchInput> = {
     required: ["query"],
   },
   describeCall: (input) => `search "${input.query}"`,
-  async handler(input) {
+  async handler(input, ctx) {
     const count = Math.min(Math.max(input.count ?? 5, 1), 20);
-    const content = await duckDuckGoSearch(input.query, count);
+    const content = await duckDuckGoSearch(input.query, count, ctx.sessionId);
     return {
       content: content === "(no results)" ? content : wrapUntrustedContent(`web_search: ${input.query}`, content),
       isError: false,

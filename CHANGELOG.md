@@ -22,6 +22,9 @@ first tagged release.
 
 ### Added
 
+- `read_network_audit_log`: a structured log of every URL `web_fetch`/`web_search` has contacted (allowed or
+  blocked, and why) at `~/.finanfa-code/audit/network-<date>.jsonl` — audit-only in this first version, it
+  doesn't block anything the existing SSRF guard doesn't already refuse.
 - `run_liter8`: a real, tethered iOS 27 jailbreak for iPhone 11, wrapping Xplo8E/Liter8. Unlike the GSM repair
   tools above, this is a genuine bypass of Apple's code-signing enforcement, not a vendor-sanctioned mode —
   discussed with the user, who confirmed it for their repair-shop, customer-consented use.

@@ -1,6 +1,4 @@
-import { appendFileSync, mkdirSync } from "node:fs";
-import path from "node:path";
-import os from "node:os";
+import { appendLogEvent, dailyLogFilePath } from "./jsonl-log.js";
 
 // A durable, append-only, security-focused audit trail of permission
 // decisions — closing a real gap relative to a comparable project we
@@ -13,13 +11,8 @@ import os from "node:os";
 // review or `jq`/`grep` query doesn't need to reconstruct decisions from
 // tool-call spans or dig through a session transcript's tool_result
 // blocks.
-function auditDir(): string {
-  return path.join(os.homedir(), ".finanfa-code", "audit");
-}
-
 export function auditFilePath(date = new Date()): string {
-  const iso = date.toISOString().slice(0, 10);
-  return path.join(auditDir(), `${iso}.jsonl`);
+  return dailyLogFilePath("", date);
 }
 
 /** Which code path in PermissionManager.check() produced the decision — lets a reviewer tell "the user typed 'n'" apart from "a PreToolUse hook blocked it" or "config already allows this by default". */
@@ -47,18 +40,7 @@ export interface AuditEvent {
 }
 
 export function appendAuditEvent(event: Omit<AuditEvent, "ts">): void {
-  try {
-    mkdirSync(auditDir(), { recursive: true });
-    // Sync I/O, same reasoning as JsonlFileSpanExporter: a permission
-    // decision is infrequent (at most one per tool call, gated by a human
-    // prompt on the "ask" path) and must be durable before check()
-    // returns, not raced against whatever the caller does immediately
-    // after — not a hot path where sync cost would matter.
-    appendFileSync(auditFilePath(), JSON.stringify({ ts: new Date().toISOString(), ...event }) + "\n", "utf-8");
-  } catch (err) {
-    // An audit-log write failure must never block or fail the actual
-    // permission decision it's recording — same defensive convention as
-    // session.ts's persist() and JsonlFileSpanExporter's export().
-    console.error(`Warning: failed to write audit log event: ${err instanceof Error ? err.message : String(err)}`);
-  }
+  appendLogEvent(auditFilePath(), { ts: new Date().toISOString(), ...event }, (message) =>
+    console.error(`Warning: failed to write audit log event: ${message}`),
+  );
 }

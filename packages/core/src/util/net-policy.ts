@@ -95,11 +95,23 @@ export async function checkOutboundUrl(rawUrl: string, resolve: (hostname: strin
  * to in turn — a real, documented SSRF technique: an allowed public URL
  * whose server responds with a redirect to an internal one) is validated
  * with checkOutboundUrl before it's actually requested.
+ *
+ * onAttempt, if given, is called once per hop with the result of that
+ * hop's check — deliberately just a callback, not a hard dependency on
+ * any particular logger, so this stays a pure, easily-unit-tested policy
+ * function. A caller that wants a durable record of what it reached out
+ * to (see network-audit.ts) wires that up itself.
  */
-export async function guardedFetch(url: string, init: RequestInit = {}, resolve?: (hostname: string) => Promise<string[]>): Promise<Response> {
+export async function guardedFetch(
+  url: string,
+  init: RequestInit = {},
+  resolve?: (hostname: string) => Promise<string[]>,
+  onAttempt?: (url: string, check: OutboundUrlCheck) => void,
+): Promise<Response> {
   let currentUrl = url;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     const check = await checkOutboundUrl(currentUrl, resolve);
+    onAttempt?.(currentUrl, check);
     if (!check.ok) throw new Error(check.reason);
 
     const response = await fetch(currentUrl, { ...init, redirect: "manual" });

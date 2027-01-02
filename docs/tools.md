@@ -393,4 +393,6 @@ system, including provenance tracking and semantic search.
 
 `read_traces` (OpenTelemetry tool-call/LLM-turn durations and error
 rates), `read_audit_log` (structured permission-decision audit trail —
-see [security.md](security.md))
+see [security.md](security.md)), `read_network_audit_log` (every outbound
+URL `web_fetch`/`web_search` has contacted, allowed or blocked, and why —
+see [security.md](security.md#network-egress-audit-trail))
