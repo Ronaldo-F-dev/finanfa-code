@@ -71,6 +71,11 @@ describe("security_scan_infra_exposure tool (real TCP servers speaking the actua
       return Buffer.concat([header, payload]);
     }
 
+    // Mirrors mysqlNativePasswordResponse in infra-exposure.ts: SHA1 here is
+    // the fake server's side of the same fixed mysql_native_password
+    // wire-protocol computation, needed to make this test server's
+    // handshake match what a real MySQL server would do — not a
+    // password-storage choice.
     function nativePasswordResponse(password: string, salt: Buffer): Buffer {
       if (!password) return Buffer.alloc(0);
       const stage1 = createHash("sha1").update(password).digest();
