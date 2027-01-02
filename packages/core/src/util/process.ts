@@ -125,6 +125,18 @@ export function runSubprocess(command: string, opts: RunSubprocessOptions): Prom
     // Confirmed real via a local repro before this fix. spawnSandboxed above
     // already got this distinction right (args → direct exec under bwrap, no
     // "-c"); this mirrors it for the unsandboxed path.
+    //
+    // CodeQL js/shell-command-injection-from-environment flags this call:
+    // opts.cwd traces back to process.cwd(), and the call also sets
+    // `shell: SHELL`. That's a false positive — verified directly, not
+    // assumed: `cwd` is never part of the string the shell parses. Node
+    // chdir()s into it before exec'ing `command`/`args`, the same as
+    // passing it to spawn with no shell option at all; a value like
+    // `x; rm -rf ~` in it is just a literal (nonexistent) directory name,
+    // never a second command. Reproduced locally: creating a directory
+    // whose actual name contains `;` and a space, then spawning with `cwd`
+    // set to that name and `shell: true`, ran nothing beyond the one
+    // command — no injected command executed.
     const child = shouldSandbox(opts.sandbox)
       ? spawnSandboxed(command, opts)
       : opts.args
