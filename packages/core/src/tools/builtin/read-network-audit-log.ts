@@ -1,6 +1,6 @@
 import type { ToolDefinition } from "../../core/types.js";
 import { networkAuditFilePath, type NetworkEgressEvent } from "../../observability/network-audit.js";
-import { parseJsonlLines, readRawLogFile } from "../../observability/jsonl-log.js";
+import { handleReadLogRequest, type ReadLogToolInput } from "../../observability/jsonl-log.js";
 
 function summarize(events: NetworkEgressEvent[]): string {
   if (events.length === 0) return "No outbound network requests recorded for that date.";
@@ -15,12 +15,7 @@ function summarize(events: NetworkEgressEvent[]): string {
   return lines.join("\n");
 }
 
-interface ReadNetworkAuditLogInput {
-  date?: string;
-  raw?: boolean;
-}
-
-export const readNetworkAuditLogTool: ToolDefinition<ReadNetworkAuditLogInput> = {
+export const readNetworkAuditLogTool: ToolDefinition<ReadLogToolInput> = {
   name: "read_network_audit_log",
   description:
     "Read this agent's own log of outbound network destinations contacted by web_fetch/web_search so far today " +
@@ -36,16 +31,11 @@ export const readNetworkAuditLogTool: ToolDefinition<ReadNetworkAuditLogInput> =
     },
   },
   describeCall: (input) => `read network audit log${input.date ? ` for ${input.date}` : ""}`,
-  async handler(input) {
-    const date = input.date ? new Date(input.date) : new Date();
-    if (Number.isNaN(date.getTime())) return { content: `"${input.date}" is not a valid date (expected YYYY-MM-DD).`, isError: true };
-
-    const raw = await readRawLogFile(networkAuditFilePath(date));
-    if (raw === undefined) {
-      return { content: "No network audit log file for that date, no outbound requests have been recorded yet.", isError: false };
-    }
-
-    if (input.raw) return { content: raw, isError: false };
-    return { content: summarize(parseJsonlLines<NetworkEgressEvent>(raw)), isError: false };
-  },
+  handler: (input) =>
+    handleReadLogRequest<NetworkEgressEvent>(
+      input,
+      networkAuditFilePath,
+      "No network audit log file for that date, no outbound requests have been recorded yet.",
+      summarize,
+    ),
 };

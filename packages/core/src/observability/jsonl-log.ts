@@ -59,3 +59,32 @@ export async function readRawLogFile(filePath: string): Promise<string | undefin
     return undefined;
   }
 }
+
+export interface ReadLogToolInput {
+  date?: string;
+  raw?: boolean;
+}
+
+/**
+ * The read_*_log tools' shared handler shape: parse an optional date,
+ * read that day's raw JSONL (or report there's none yet), and either
+ * return it raw or hand the parsed events to the caller's own summarize
+ * function. The only per-log differences are the file path, the
+ * no-events-yet message, and how to summarize — everything else here is
+ * identical between read_audit_log and read_network_audit_log.
+ */
+export async function handleReadLogRequest<T>(
+  input: ReadLogToolInput,
+  filePathFor: (date: Date) => string,
+  noEventsYetMessage: string,
+  summarize: (events: T[]) => string,
+): Promise<{ content: string; isError: boolean }> {
+  const date = input.date ? new Date(input.date) : new Date();
+  if (Number.isNaN(date.getTime())) return { content: `"${input.date}" is not a valid date (expected YYYY-MM-DD).`, isError: true };
+
+  const raw = await readRawLogFile(filePathFor(date));
+  if (raw === undefined) return { content: noEventsYetMessage, isError: false };
+
+  if (input.raw) return { content: raw, isError: false };
+  return { content: summarize(parseJsonlLines<T>(raw)), isError: false };
+}

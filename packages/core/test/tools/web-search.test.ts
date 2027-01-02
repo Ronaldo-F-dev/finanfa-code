@@ -1,9 +1,8 @@
-import { describe, expect, it, vi, afterEach, beforeEach } from "vitest";
-import { mkdtemp, rm, readFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import path from "node:path";
+import { describe, expect, it, vi, afterEach } from "vitest";
+import { readFile } from "node:fs/promises";
 import { webSearchTool } from "../../src/tools/builtin/web-search.js";
 import { networkAuditFilePath } from "../../src/observability/network-audit.js";
+import { useTempHome } from "../helpers/temp-home.js";
 
 const ctx = { cwd: "/tmp", sessionId: "s", signal: new AbortController().signal };
 
@@ -29,19 +28,10 @@ const DDG_HTML_FIXTURE = `
 `;
 
 describe("web_search tool (DuckDuckGo, no API key required)", () => {
-  let homeDir: string;
-  let originalHome: string | undefined;
+  useTempHome();
 
-  beforeEach(async () => {
-    homeDir = await mkdtemp(path.join(tmpdir(), "finanfa-web-search-"));
-    originalHome = process.env.HOME;
-    process.env.HOME = homeDir;
-  });
-
-  afterEach(async () => {
+  afterEach(() => {
     vi.unstubAllGlobals();
-    process.env.HOME = originalHome;
-    await rm(homeDir, { recursive: true, force: true });
   });
 
   it("parses titles, resolved URLs, and snippets out of DuckDuckGo's HTML results", async () => {

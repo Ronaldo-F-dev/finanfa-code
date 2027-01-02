@@ -1,7 +1,6 @@
-import { describe, expect, it, vi, afterEach, beforeEach } from "vitest";
-import { mkdtemp, rm, readFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import path from "node:path";
+import { describe, expect, it, vi, afterEach } from "vitest";
+import { readFile } from "node:fs/promises";
+import { useTempHome } from "../helpers/temp-home.js";
 
 // web_fetch now runs every URL through net-policy's SSRF guard, which
 // resolves DNS for real before allowing a fetch through — mocked here so
@@ -18,19 +17,10 @@ const { networkAuditFilePath } = await import("../../src/observability/network-a
 const ctx = { cwd: "/tmp", sessionId: "s", signal: new AbortController().signal };
 
 describe("web_fetch tool", () => {
-  let homeDir: string;
-  let originalHome: string | undefined;
+  useTempHome();
 
-  beforeEach(async () => {
-    homeDir = await mkdtemp(path.join(tmpdir(), "finanfa-web-fetch-"));
-    originalHome = process.env.HOME;
-    process.env.HOME = homeDir;
-  });
-
-  afterEach(async () => {
+  afterEach(() => {
     vi.unstubAllGlobals();
-    process.env.HOME = originalHome;
-    await rm(homeDir, { recursive: true, force: true });
   });
 
   it("strips HTML tags/scripts/styles and collapses whitespace", async () => {

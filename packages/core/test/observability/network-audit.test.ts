@@ -1,26 +1,13 @@
-import { describe, expect, it, beforeEach, afterEach } from "vitest";
-import { mkdtemp, rm, readFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { readFile } from "node:fs/promises";
 import { appendNetworkEgressEvent, networkAuditFilePath } from "../../src/observability/network-audit.js";
 import { readNetworkAuditLogTool } from "../../src/tools/builtin/read-network-audit-log.js";
+import { useTempHome } from "../helpers/temp-home.js";
 
 const ctx = { cwd: "/tmp", sessionId: "s", signal: new AbortController().signal };
 
 describe("network audit log (real JSONL file on disk)", () => {
-  let homeDir: string;
-  let originalHome: string | undefined;
-
-  beforeEach(async () => {
-    homeDir = await mkdtemp(path.join(tmpdir(), "finanfa-network-audit-"));
-    originalHome = process.env.HOME;
-    process.env.HOME = homeDir;
-  });
-
-  afterEach(async () => {
-    process.env.HOME = originalHome;
-    await rm(homeDir, { recursive: true, force: true });
-  });
+  useTempHome();
 
   it("appendNetworkEgressEvent records one JSON line per event, with a timestamp added", async () => {
     appendNetworkEgressEvent({ sessionId: "s1", tool: "web_fetch", url: "https://example.com", outcome: "allowed" });

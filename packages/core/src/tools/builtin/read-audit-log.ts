@@ -1,6 +1,6 @@
 import type { ToolDefinition } from "../../core/types.js";
 import { auditFilePath, type AuditEvent } from "../../observability/audit-log.js";
-import { parseJsonlLines, readRawLogFile } from "../../observability/jsonl-log.js";
+import { handleReadLogRequest, type ReadLogToolInput } from "../../observability/jsonl-log.js";
 
 function summarize(events: AuditEvent[]): string {
   if (events.length === 0) return "No permission decisions recorded for that date.";
@@ -15,12 +15,7 @@ function summarize(events: AuditEvent[]): string {
   return lines.join("\n");
 }
 
-interface ReadAuditLogInput {
-  date?: string;
-  raw?: boolean;
-}
-
-export const readAuditLogTool: ToolDefinition<ReadAuditLogInput> = {
+export const readAuditLogTool: ToolDefinition<ReadLogToolInput> = {
   name: "read_audit_log",
   description:
     "Read this agent's own structured audit trail of permission decisions (every tool call allow/deny, which " +
@@ -37,16 +32,11 @@ export const readAuditLogTool: ToolDefinition<ReadAuditLogInput> = {
     },
   },
   describeCall: (input) => `read audit log${input.date ? ` for ${input.date}` : ""}`,
-  async handler(input) {
-    const date = input.date ? new Date(input.date) : new Date();
-    if (Number.isNaN(date.getTime())) return { content: `"${input.date}" is not a valid date (expected YYYY-MM-DD).`, isError: true };
-
-    const raw = await readRawLogFile(auditFilePath(date));
-    if (raw === undefined) {
-      return { content: "No audit log file for that date, no permission decisions have been recorded yet.", isError: false };
-    }
-
-    if (input.raw) return { content: raw, isError: false };
-    return { content: summarize(parseJsonlLines<AuditEvent>(raw)), isError: false };
-  },
+  handler: (input) =>
+    handleReadLogRequest<AuditEvent>(
+      input,
+      auditFilePath,
+      "No audit log file for that date, no permission decisions have been recorded yet.",
+      summarize,
+    ),
 };
