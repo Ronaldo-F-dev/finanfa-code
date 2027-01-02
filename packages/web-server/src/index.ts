@@ -835,6 +835,10 @@ app.post("/api/turn", async (req, res) => {
   // running invisibly against the provider/tools after the HTTP response
   // is sent, it actually stops it.
   let timedOut = false;
+  // timeoutMs is clamped above (line 735) to [1000, MAX_TURN_TIMEOUT_MS], so
+  // this duration is never attacker-controlled beyond that fixed range —
+  // CodeQL's resource-exhaustion query just doesn't recognize the
+  // Math.min(Math.max(...)) clamp idiom as a sufficient bound.
   const timer = setTimeout(() => {
     timedOut = true;
     for (const controller of session.activeAbortControllers) controller.abort();
