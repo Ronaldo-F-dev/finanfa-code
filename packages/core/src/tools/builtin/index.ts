@@ -111,7 +111,7 @@ import { createListUsbDevicesTool, createRunAdbCommandTool, createRunIosSshComma
 import { HOOK_VERIFIER_TYPE } from "../../agents/builtin.js";
 import { createBackgroundProcessTools } from "./background-process.js";
 import { createTeamBoardTool } from "./team-board.js";
-import { TeamBoards } from "../../core/team-board.js";
+import { TeamBoard } from "../../core/team-board.js";
 import { BackgroundProcessManager } from "../../core/background-process.js";
 import { createPythonReplTool } from "./python-repl.js";
 import { PythonReplManager } from "../../core/python-repl.js";
@@ -414,6 +414,8 @@ export interface StatefulToolDeps {
   systemPrompt: string;
   /** Custom subagent types (see agents/loader.ts), selectable by the task tool's agentType input. */
   agentTypes?: SubagentType[];
+  /** The session's own board (AgentSession.teamBoard) — shared with its sub-agents and persisted/resumed with it. Falls back to a fresh, unpersisted one if omitted. */
+  teamBoard?: TeamBoard;
 }
 
 /**
@@ -427,10 +429,10 @@ export interface StatefulToolDeps {
 export function registerStatefulBuiltins(registry: ToolRegistry, deps: StatefulToolDeps): void {
   // The "hook-verifier" type must exist whatever the entry point passed, or an agent hook's sub-agent would fall back to the full toolset.
   const agentTypes = deps.agentTypes?.some((a) => a.name === HOOK_VERIFIER_TYPE.name) ? deps.agentTypes : [...(deps.agentTypes ?? []), HOOK_VERIFIER_TYPE];
-  const boards = new TeamBoards();
-  const taskTool = createTaskTool({ ...deps, agentTypes, tools: registry, boards });
+  const teamBoard = deps.teamBoard ?? new TeamBoard();
+  const taskTool = createTaskTool({ ...deps, agentTypes, tools: registry, board: teamBoard });
   registry.register(taskTool);
-  registry.register(createTeamBoardTool((sessionId) => boards.for(sessionId), "lead"));
+  registry.register(createTeamBoardTool(teamBoard, "lead"));
   // "agent" hooks run a read-only sub-agent through the same machinery as the task tool.
   deps.permissions.setHookAgentRunner(async (prompt, timeoutMs) => {
     const result = await taskTool.handler(

@@ -315,7 +315,7 @@ async function createAcpSession(cwd: string, cx: ClientRequester, opts: CreateAc
   for (const def of await mcp.listAllTools()) tools.register(def);
 
   const browser = new BrowserManager();
-  registerStatefulBuiltins(tools, { provider, permissions, ui, model: session.model, cwd, browser, designContract: designContract.content, systemPrompt, agentTypes });
+  registerStatefulBuiltins(tools, { provider, permissions, ui, model: session.model, cwd, browser, designContract: designContract.content, systemPrompt, agentTypes, teamBoard: session.teamBoard });
 
   return { cwd, session, provider, tools, permissions, systemPrompt, browser, ui, mcp, cancelRequested: false };
 }

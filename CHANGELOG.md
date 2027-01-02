@@ -19,6 +19,8 @@ first tagged release.
 - The "install scripts not yet covered by allowScripts" warning npm 11.19 prints on every `npm install` is
   gone: `package.json` now records `allowScripts` — all six packages that have install scripts are denied,
   since the build, tests, desktop app, serial ports and local embeddings all work without running them.
+- `team_board`'s tasks and log now survive a session resume (crash, restart, page reload) instead of
+  starting empty again — persisted the same way as `todo_write`'s checklist.
 
 ### Added
 

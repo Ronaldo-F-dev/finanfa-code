@@ -330,7 +330,7 @@ export async function main(argv: string[]): Promise<void> {
   await connectMcpServers(cwd, mcp, ui);
   for (const def of await mcp.listAllTools()) tools.register(def);
 
-  registerStatefulBuiltins(tools, { provider, permissions, ui, model, cwd, browser, designContract: designContract.content, systemPrompt, agentTypes });
+  registerStatefulBuiltins(tools, { provider, permissions, ui, model, cwd, browser, designContract: designContract.content, systemPrompt, agentTypes, teamBoard: session.teamBoard });
 
   if (opts.prompt) {
     // Single-shot mode (scripts/cron via schedule_task): run exactly one

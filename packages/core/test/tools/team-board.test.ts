@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TeamBoard, TeamBoards } from "../../src/core/team-board.js";
+import { TeamBoard } from "../../src/core/team-board.js";
 import { createTeamBoardTool } from "../../src/tools/builtin/team-board.js";
 import { createTaskTool } from "../../src/tools/builtin/task.js";
 import { ToolRegistry } from "../../src/tools/registry.js";
@@ -12,7 +12,7 @@ const ctx = { cwd: "/tmp", sessionId: "parent", signal: new AbortController().si
 
 describe("team_board tool", () => {
   it("is safe, and refuses an incomplete call", async () => {
-    const tool = createTeamBoardTool(() => new TeamBoard(), "lead");
+    const tool = createTeamBoardTool(new TeamBoard(), "lead");
     expect(tool.riskLevel).toBe("safe");
     expect((await tool.handler({ action: "done" }, ctx)).isError).toBe(true);
   });
@@ -36,13 +36,13 @@ class ClaimingProvider implements LlmProvider {
 
 describe("sub-agents and the board", () => {
   it("signs each sub-agent's claim, frees it when it ends, and briefs the next one", async () => {
-    const boards = new TeamBoards();
+    const board = new TeamBoard();
     const tools = new ToolRegistry();
     const ui = makeStubUi();
     const provider = new ClaimingProvider();
     const permissions = new PermissionManager({ config: DEFAULT_PERMISSION_CONFIG, ui, yolo: true });
-    const task = createTaskTool({ provider, tools, permissions, ui, model: "m", cwd: "/tmp", boards });
-    tools.register(createTeamBoardTool((id) => boards.for(id), "lead"));
+    const task = createTaskTool({ provider, tools, permissions, ui, model: "m", cwd: "/tmp", board });
+    tools.register(createTeamBoardTool(board, "lead"));
 
     expect((await task.handler({ prompt: "go", description: "first" }, ctx)).content).toContain("Task 1 is yours.");
     // The first one never marked it done, so the second can take it.
