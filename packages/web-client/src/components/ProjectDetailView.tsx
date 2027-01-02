@@ -220,6 +220,13 @@ export function ProjectDetailView({
               <div className="attachment-chips">
                 {pendingImages.map((img, i) => (
                   <div className="attachment-chip" key={i}>
+                    {/* img.mimeType is constrained to IMAGE_TYPES (a fixed allowlist) in
+                        handleAttach before it ever reaches this template, and img.base64
+                        comes from a file the user picked locally via their own OS file
+                        dialog — never remote or attacker-controlled. Also, src={} here
+                        sets the DOM attribute directly (no innerHTML reinterpretation),
+                        and a browser never executes a data: URI's content as HTML when
+                        it's loaded through <img>, regardless of the claimed MIME type. */}
                     <img src={`data:${img.mimeType};base64,${img.base64}`} alt="attachment" />
                     <button onClick={() => setPendingImages((imgs) => imgs.filter((_, idx) => idx !== i))}>×</button>
                   </div>
