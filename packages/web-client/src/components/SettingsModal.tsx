@@ -111,18 +111,22 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [section, hasToken]);
 
-  /** A 401 here always means the stored token is gone (revoked elsewhere, expired, or never valid) — clearing it locally and asking for a fresh one is the only useful response, there's nothing to retry. */
+  /** A 401 here always means the stored token is gone (revoked elsewhere, expired, or never valid) — clearing it locally and asking for a fresh one is the only useful response, there's nothing to retry. Never throws: a network failure shows as a status message instead of an unhandled rejection, since this is always fired from an event handler with nothing downstream to catch it. */
   async function loadDevices() {
-    const res = await authFetch("/api/devices");
-    if (res.status === 401) {
-      setAuthToken(null);
-      setHasToken(false);
-      setDevicesError(t("settings.devices.tokenInvalid"));
-      return;
+    try {
+      const res = await authFetch("/api/devices");
+      if (res.status === 401) {
+        setAuthToken(null);
+        setHasToken(false);
+        setDevicesError(t("settings.devices.tokenInvalid"));
+        return;
+      }
+      const data = (await res.json()) as { devices: PairedDevice[] };
+      setDevices(data.devices);
+      setDevicesError(null);
+    } catch {
+      setDevicesError(t("settings.devices.networkError"));
     }
-    const data = (await res.json()) as { devices: PairedDevice[] };
-    setDevices(data.devices);
-    setDevicesError(null);
   }
 
   function saveToken() {
@@ -141,26 +145,35 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
 
   async function startPairing() {
     setPairing(null);
-    const res = await authFetch("/api/pairing/start", { method: "POST" });
-    if (res.status === 401) {
-      setAuthToken(null);
-      setHasToken(false);
-      setDevicesError(t("settings.devices.tokenInvalid"));
-      return;
+    try {
+      const res = await authFetch("/api/pairing/start", { method: "POST" });
+      if (res.status === 401) {
+        setAuthToken(null);
+        setHasToken(false);
+        setDevicesError(t("settings.devices.tokenInvalid"));
+        return;
+      }
+      const data = (await res.json()) as { code: string; expiresAt: number };
+      // The QR encodes a URL (this server's own origin + the code as a
+      // `?pair=` query param) rather than the bare code, so a phone's
+      // camera app can open it directly — a future client-side flow can
+      // special-case `?pair=` to auto-fill the code and claim it itself.
+      const qr = qrcode(0, "M");
+      qr.addData(`${location.origin}${location.pathname}?pair=${data.code}`);
+      qr.make();
+      setPairing({ code: data.code, expiresAt: data.expiresAt, qrDataUrl: qr.createDataURL(6, 8) });
+    } catch {
+      setDevicesError(t("settings.devices.networkError"));
     }
-    const data = (await res.json()) as { code: string; expiresAt: number };
-    // The QR encodes a URL (this server's own origin + the code as a
-    // `?pair=` query param) rather than the bare code, so a phone's
-    // camera app can open it directly — a future client-side flow can
-    // special-case `?pair=` to auto-fill the code and claim it itself.
-    const qr = qrcode(0, "M");
-    qr.addData(`${location.origin}${location.pathname}?pair=${data.code}`);
-    qr.make();
-    setPairing({ code: data.code, expiresAt: data.expiresAt, qrDataUrl: qr.createDataURL(6, 8) });
   }
 
   async function revokeDevice(id: string) {
-    await authFetch(`/api/devices/${id}`, { method: "DELETE" });
+    try {
+      await authFetch(`/api/devices/${id}`, { method: "DELETE" });
+    } catch {
+      setDevicesError(t("settings.devices.networkError"));
+      return;
+    }
     loadDevices();
   }
 
@@ -485,7 +498,12 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
                   <>
                     {devicesError && <p className="settings-hint">{devicesError}</p>}
 
-                    <button className="btn btn-allow" onClick={startPairing}>
+                    <button
+                      className="btn btn-allow"
+                      onClick={() => {
+                        startPairing();
+                      }}
+                    >
                       {t("settings.devices.startPairing")}
                     </button>
 
@@ -504,7 +522,12 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
                         <div className="settings-row-text">
                           <div className="settings-row-title">{device.label ?? t("settings.devices.unnamed")}</div>
                         </div>
-                        <button className="btn btn-deny" onClick={() => revokeDevice(device.id)}>
+                        <button
+                          className="btn btn-deny"
+                          onClick={() => {
+                            revokeDevice(device.id);
+                          }}
+                        >
                           {t("settings.devices.revoke")}
                         </button>
                       </div>
