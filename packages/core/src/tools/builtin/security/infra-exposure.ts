@@ -157,7 +157,14 @@ function parseMysqlHandshake(data: Buffer): { version: string; salt: Buffer } | 
   }
 }
 
-/** mysql_native_password challenge response: empty for an empty password, else SHA1(password) XOR SHA1(salt + SHA1(SHA1(password))). */
+/**
+ * mysql_native_password challenge response: empty for an empty password, else SHA1(password) XOR SHA1(salt + SHA1(SHA1(password))).
+ *
+ * SHA1 here is not this tool's choice — it's the auth plugin's own fixed
+ * wire-protocol computation. The MySQL server computes the same SHA1-based
+ * response to compare against, so any other hash would just fail the
+ * handshake. Not a password-storage decision to weaken.
+ */
 function mysqlNativePasswordResponse(password: string, salt: Buffer): Buffer {
   if (!password) return Buffer.alloc(0);
   const stage1 = createHash("sha1").update(password, "utf-8").digest();
@@ -286,6 +293,13 @@ function parsePostgresMessage(data: Buffer): PostgresMessage | undefined {
   }
 }
 
+/**
+ * MD5 here is not this tool's choice — PostgreSQL's AuthenticationMD5Password
+ * wire message (protocol v3) is literally defined around this exact MD5
+ * computation; the server expects this specific format to compare against,
+ * so any other hash would just fail the handshake. Not a password-storage
+ * decision to weaken.
+ */
 function postgresMd5Password(password: string, user: string, salt: Buffer): Buffer {
   const inner = createHash("md5").update(password + user, "utf-8").digest("hex");
   const outer = createHash("md5").update(Buffer.concat([Buffer.from(inner, "latin1"), salt])).digest("hex");
